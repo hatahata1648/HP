@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 検索エンジンにこの中継ページを登録させない -->
+<meta name="robots" content="noindex, nofollow">
+<title>京都つくば開成高等学校へ移動します</title>
+
+<!-- ===== Google Analytics 4（測定ID: G-8CZ61PGZDB） ===== -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8CZ61PGZDB"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-8CZ61PGZDB');
+</script>
+<!-- ===== ここまで GA4 ===== -->
+
+<style>
+  :root {
+    --navy: #1a3a6b;
+    --bg: #f4f6f9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: #222;
+  }
+  .wrap {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+  .school {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: var(--navy);
+    margin-bottom: 18px;
+    letter-spacing: 0.05em;
+  }
+  .spinner {
+    width: 44px;
+    height: 44px;
+    border: 4px solid #d4dbe6;
+    border-top-color: var(--navy);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+    margin: 0 auto 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .msg {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: #444;
+  }
+  .fallback {
+    margin-top: 22px;
+    font-size: 0.9rem;
+  }
+  .fallback a {
+    color: var(--navy);
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="school">京都つくば開成高等学校</div>
+    <div class="spinner"></div>
+    <p class="msg">学校ホームページへ移動しています…<br>そのままお待ちください。</p>
+    <p class="fallback">
+      自動で移動しない場合は
+      <a id="manualLink" href="https://kyoto.tsukuba-kaisei.ed.jp/">こちらをタップ</a>
+      してください。
+    </p>
+  </div>
+
+<script>
+  // リダイレクト先（学校ホームページ）
+  var DEST = "https://kyoto.tsukuba-kaisei.ed.jp/";
+
+  // GA4にこのアクセスを「紙面広告経由」のイベントとして記録してから飛ばす
+  try {
+    gtag('event', 'paper_ad_click', {
+      'event_category': 'redirect',
+      'event_label': 'paper_ad'
+    });
+  } catch (e) {}
+
+  // 1.2秒後に学校HPへ自動リダイレクト（GA送信の時間を確保）
+  setTimeout(function () {
+    window.location.replace(DEST);
+  }, 1200);
+</script>
+</body>
+</html>
