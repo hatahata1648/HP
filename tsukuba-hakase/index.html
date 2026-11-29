@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17151c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <title>つくば博士</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="off">
+  <!-- 博士の顔。表情は svg の data-mood、口は --m、視線は --gx / --gy で動く(docs/reference-sheet.html 参照) -->
+  <main class="stage" aria-hidden="true">
+    <svg id="hakase" class="hakase" data-mood="sleepy" viewBox="30 30 340 290">
+      <defs>
+        <radialGradient id="hkGlow">
+          <stop offset="0" stop-color="#8a78c8" stop-opacity=".55"/>
+          <stop offset=".6" stop-color="#8a78c8" stop-opacity=".12"/>
+          <stop offset="1" stop-color="#8a78c8" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle class="hk-glow" cx="200" cy="200" r="200" fill="url(#hkGlow)"/>
+      <g class="hk-head">
+        <g class="hk-zzz"><text x="300" y="96">z</text><text x="326" y="70">z</text><text x="348" y="46">Z</text></g>
+        <path class="hk-brow hk-brow-l" d="M88 112 Q128 88 170 106"/>
+        <path class="hk-brow hk-brow-r" d="M230 106 Q272 88 312 112"/>
+        <g class="hk-eye" transform="translate(130 172)">
+          <g class="hk-gaze">
+            <g class="hk-open"><ellipse rx="17" ry="23"/><circle class="hk-shine" cx="-5" cy="-9" r="5"/></g>
+            <path class="hk-arc hk-happy" d="M-19 7 Q0 -15 19 7"/>
+            <path class="hk-arc hk-closed" d="M-19 -3 Q0 13 19 -3"/>
+          </g>
+        </g>
+        <g class="hk-eye" transform="translate(270 172)">
+          <g class="hk-gaze">
+            <g class="hk-open"><ellipse rx="17" ry="23"/><circle class="hk-shine" cx="-5" cy="-9" r="5"/></g>
+            <path class="hk-arc hk-happy" d="M-19 7 Q0 -15 19 7"/>
+            <path class="hk-arc hk-closed" d="M-19 -3 Q0 13 19 -3"/>
+          </g>
+        </g>
+        <g class="hk-glasses">
+          <circle cx="130" cy="172" r="58"/><circle cx="270" cy="172" r="58"/>
+          <path d="M188 166 Q200 154 212 166"/><path d="M72 164 L50 154"/><path d="M328 164 L350 154"/>
+        </g>
+        <ellipse class="hk-cheek" cx="84" cy="246" rx="24" ry="13"/>
+        <ellipse class="hk-cheek" cx="316" cy="246" rx="24" ry="13"/>
+        <ellipse class="hk-nose" cx="200" cy="228" rx="15" ry="12"/>
+        <ellipse class="hk-mouth" cx="200" cy="276" rx="25" ry="18"/>
+        <path class="hk-stache" d="M200 250 C184 236 148 238 128 258 C150 266 178 268 200 259 C222 268 250 266 272 258 C252 238 216 236 200 250Z"/>
+      </g>
+    </svg>
+  </main>
+
+  <p id="status" class="status" role="status"></p>
+
+  <button id="tap" class="tap" type="button">
+    <span class="tap-main">タップして博士を起こす</span>
+    <span id="tapSub" class="tap-sub">マイクとカメラを使います</span>
+  </button>
+
+  <!-- スマホだけ版のときだけ、起こす前に出す -->
+  <nav class="links"><a href="settings.html">設定</a><a href="records.html">記録</a></nav>
+
+  <video id="camera" class="camera" playsinline muted></video>
+  <section id="log" class="log" aria-live="polite"></section>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

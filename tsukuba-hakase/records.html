@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>つくば博士の記録</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark;
+      --bg: light-dark(#faf8f4, #17151c); --panel: light-dark(#ffffff, #211e28); --ink: light-dark(#221f29, #f4ecdc);
+      --sub: light-dark(#6c6676, #a39cae); --line: light-dark(#e6e1d8, #34303c); --shiho: light-dark(#5d4ba3, #a796e0);
+      --gold: #b8913f; --warn: light-dark(#b3261e, #f2b8b5); --chip: light-dark(#efeaf8, #2d2839); }
+    * { box-sizing: border-box; min-width: 0; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+    header { display: flex; align-items: center; gap: 16px; padding: 20px max(4vw, 16px); border-bottom: 1px solid var(--line); }
+    header img { width: 48px; height: 48px; }
+    h1 { font-size: 26px; margin: 0; letter-spacing: -.01em; }
+    header p { margin: 0; color: var(--sub); font-size: 14px; }
+    header .grow { flex: 1; }
+    button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+             border-radius: 8px; padding: 6px 12px; cursor: pointer; min-height: 36px; }
+    button:hover { border-color: var(--shiho); }
+    button.danger { color: var(--warn); }
+    main { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 24px; padding: 24px max(4vw, 16px) 48px; }
+    @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+    h2 { font-size: 15px; color: var(--sub); margin: 0 0 10px; font-weight: 600; }
+    .people { display: grid; gap: 8px; align-content: start; }
+    .person { text-align: left; display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; }
+    .person[aria-current="true"] { border-color: var(--shiho); box-shadow: inset 3px 0 0 var(--shiho); }
+    .person b { font-size: 17px; }
+    .person span { color: var(--sub); font-size: 13px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+    .detail { display: grid; gap: 16px; align-content: start; }
+    .detail h3 { font-size: 24px; margin: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .chips li { background: var(--chip); border-radius: 999px; padding: 3px 6px 3px 12px; font-size: 14px; display: flex; align-items: center; gap: 4px; }
+    .chips li button { border: 0; background: none; padding: 0 6px; min-height: 0; color: var(--sub); font-size: 16px; line-height: 1; }
+    .sessions { display: grid; gap: 10px; }
+    details.session { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+    details.session summary { cursor: pointer; list-style: none; display: grid; gap: 2px; }
+    details.session summary::-webkit-details-marker { display: none; }
+    .when { color: var(--sub); font-size: 13px; white-space: nowrap; }
+    .who { font-weight: 700; }
+    .mood { color: var(--shiho); font-size: 14px; }
+    .log { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+    .log p { margin: 0; }
+    .log .h { color: var(--shiho); font-weight: 700; margin-right: 6px; }
+    .log .u { color: var(--gold); font-weight: 700; margin-right: 6px; }
+    .empty { color: var(--sub); padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+    .note { color: var(--sub); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="icon.svg" alt="">
+    <div class="grow">
+      <h1>つくば博士の記録</h1>
+      <p id="where">博士が覚えている人と、会話の記録・要約です。このPCからだけ見られます。</p>
+    </div>
+    <div class="row">
+      <button id="back" type="button" hidden>博士に戻る</button>
+      <button id="export" type="button" hidden>書き出す</button>
+      <button id="import" type="button" hidden>読み込む</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+      <button id="reload" type="button">更新</button>
+    </div>
+  </header>
+  <main>
+    <section>
+      <h2>覚えている人</h2>
+      <div id="people" class="people"></div>
+    </section>
+    <section class="detail" id="detail"></section>
+  </main>
+  <script type="module">
+    import { apiFetch, standalone } from './api.js';
+    import { saveBackup } from './backup.js';
+  {
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = (iso) => iso ? new Date(iso).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const api = async (path, opts) => { const r = await apiFetch(path, opts); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j; };
+    let selected = location.hash.slice(1) || 'all';
+
+    function sessionHtml(s) {
+      return `<details class="session" data-id="${esc(s.id)}">
+        <summary>
+          <span class="when">${esc(fmt(s.startedAt))}${s.endedAt ? ` 〜 ${esc(new Date(s.endedAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }))}` : ''} ・ ${s.turns}発言</span>
+          <span><span class="who">${esc(s.personName || '名前の分からない人')}</span>${s.mood ? ` <span class="mood">${esc(s.mood)}</span>` : ''}</span>
+          <span>${esc(s.summary || (s.turns ? '(要約なし)' : '(話さずに終わった会話)'))}</span>
+        </summary>
+        <div class="log"></div>
+      </details>`;
+    }
+
+    async function openLog(el) {
+      const box = el.querySelector('.log');
+      if (box.dataset.loaded) return;
+      const s = await api(`/api/memory/sessions/${encodeURIComponent(el.dataset.id)}`);
+      const who = s.personName || '相手';
+      const extra = s.summary ? `<p class="note">話題: ${esc((s.summary.topics || []).join('、') || 'なし')} / 次回の続き: ${esc((s.summary.openThreads || []).join('、') || 'なし')}</p>` : '';
+      box.innerHTML = extra + (s.transcript.map((t) => `<p><span class="${t.speaker === 'hakase' ? 'h' : 'u'}">${t.speaker === 'hakase' ? '博士' : esc(who)}</span>${esc(t.text)}</p>`).join('') || '<p class="note">発言の記録はありません</p>');
+      box.dataset.loaded = '1';
+    }
+
+    async function render() {
+      const people = await api('/api/memory/people');
+      people.sort((a, b) => (b.lastSeenAt || '').localeCompare(a.lastSeenAt || ''));
+      document.getElementById('people').innerHTML =
+        `<button class="person" data-id="all" aria-current="${selected === 'all'}"><b>すべての会話</b><span>新しい順</span></button>` +
+        (people.map((p) => `<button class="person" data-id="${esc(p.id)}" aria-current="${selected === p.id}">
+          <b>${esc(p.name)}さん</b><span>${p.sessions}回 ・ 最後は${esc(fmt(p.lastSeenAt) || '—')}${p.faces ? ' ・ 顔あり' : ''}</span></button>`).join('')
+         || '<p class="empty">まだ誰とも話していません</p>');
+      const detail = document.getElementById('detail');
+      if (selected === 'all' || !people.some((p) => p.id === selected)) {
+        selected = 'all';
+        const all = await api('/api/memory/sessions');
+        const sessions = all.filter((s) => s.turns > 0); // 物音で起きただけの、だれも話さなかった会話は出さない
+        const hidden = all.length - sessions.length;
+        detail.innerHTML = `<h2>会話の記録</h2><div class="sessions">${sessions.map(sessionHtml).join('') || '<p class="empty">まだ会話の記録はありません。スマホで博士に話しかけてみてください。</p>'}</div>`
+          + (hidden ? `<p class="note">だれも話さずに終わった会話 ${hidden}件は省いています。</p>` : '');
+        return;
+      }
+      const p = await api(`/api/memory/people/${encodeURIComponent(selected)}`);
+      const chips = (xs, kind) => xs.length ? `<ul class="chips">${xs.map((x, i) => `<li>${esc(typeof x === 'string' ? x : x.text)}<button title="忘れる" data-act="${kind}" data-i="${i}">×</button></li>`).join('')}</ul>` : '<p class="note">なし</p>';
+      detail.innerHTML = `<div class="panel detail">
+          <div class="row"><h3>${esc(p.name)}さん</h3><span class="note">${p.sessions.length}回の会話 ・ 顔の記録 ${p.faces}件${p.aliases.length ? ` ・ 別の呼び方: ${esc(p.aliases.join('、'))}` : ''}</span></div>
+          <div><h2>覚えていること</h2>${chips(p.facts, 'fact')}</div>
+          <div><h2>次に話したい続き</h2>${chips(p.openThreads, 'thread')}</div>
+          <div class="row">
+            <button data-act="rename">名前を直す</button>
+            <button data-act="faces" ${p.faces ? '' : 'disabled'}>顔を忘れる</button>
+            <button data-act="forget" class="danger">この人を忘れる</button>
+            <button data-act="forgetAll" class="danger">会話の記録ごと忘れる</button>
+          </div>
+        </div>
+        <h2>${esc(p.name)}さんとの会話</h2>
+        <div class="sessions">${p.sessions.map(sessionHtml).join('') || '<p class="empty">まだ会話の記録はありません</p>'}</div>`;
+      detail.dataset.person = p.id;
+      detail.dataset.name = p.name;
+    }
+
+    // 確かめてから消す(ブラウザの confirm の代わりに、ボタンを2回押してもらう)
+    function confirmTwice(btn, label) {
+      if (btn.dataset.armed) return true;
+      btn.dataset.armed = '1';
+      const orig = btn.textContent;
+      btn.textContent = label;
+      setTimeout(() => { btn.textContent = orig; delete btn.dataset.armed; }, 3000);
+      return false;
+    }
+
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      try {
+        if (btn.id === 'reload') return render();
+        if (btn.classList.contains('person')) { selected = btn.dataset.id; history.replaceState(null, '', selected === 'all' ? location.pathname : `#${selected}`); return render(); }
+        const id = document.getElementById('detail').dataset.person;
+        const edit = (body) => api(`/api/memory/people/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify(body) });
+        const act = btn.dataset.act;
+        if (act === 'fact') await edit({ removeFact: Number(btn.dataset.i) });
+        else if (act === 'thread') await edit({ removeThread: Number(btn.dataset.i) });
+        else if (act === 'faces') { if (!confirmTwice(btn, 'もう一度押すと消します')) return; await edit({ forgetFaces: true }); }
+        else if (act === 'rename') {
+          const row = btn.parentElement;
+          row.innerHTML = `<form class="row" id="renameForm"><input id="newName" value="${esc(document.getElementById('detail').dataset.name)}" style="font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button>保存</button></form>`;
+          document.getElementById('newName').focus();
+          return;
+        }
+        else if (act === 'forget' || act === 'forgetAll') {
+          if (!confirmTwice(btn, 'もう一度押すと忘れます')) return;
+          await api(`/api/memory/people/${encodeURIComponent(id)}${act === 'forgetAll' ? '?withSessions=1' : ''}`, { method: 'DELETE' });
+          selected = 'all';
+        } else return;
+        await render();
+      } catch (err) { alertBox(err); }
+    });
+    document.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('detail').dataset.person;
+      try { await api(`/api/memory/people/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ name: document.getElementById('newName').value }) }); await render(); } catch (err) { alertBox(err); }
+    });
+    document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.session') && e.target.open) openLog(e.target).catch(alertBox); }, true);
+    function alertBox(err) { document.getElementById('detail').insertAdjacentHTML('afterbegin', `<p class="empty" style="color:var(--warn)">${esc(err.message || err)}</p>`); }
+    // スマホだけ版: 記録はこのスマホの中にある。機種変更などに備えて書き出し・読み込みができる
+    if (standalone) {
+      document.getElementById('where').textContent = '博士が覚えている人と、会話の記録・要約です。記録はこのスマホの中にだけあります。';
+      for (const id of ['back', 'export', 'import']) document.getElementById(id).hidden = false;
+      document.getElementById('back').onclick = () => { location.href = './'; };
+      document.getElementById('export').onclick = async () => {
+        try { await saveBackup(await api('/api/memory/export')); } catch (err) { alertBox(err); }
+      };
+      const file = document.getElementById('importFile');
+      document.getElementById('import').onclick = () => file.click();
+      file.onchange = async () => {
+        try {
+          const dump = JSON.parse(await file.files[0].text());
+          const r = await api('/api/memory/import', { method: 'POST', body: JSON.stringify(dump) });
+          await render();
+          document.getElementById('detail').insertAdjacentHTML('afterbegin', `<p class="note">${r.files}件の記録を読み込みました</p>`);
+        } catch (err) { alertBox(err); }
+        file.value = '';
+      };
+    }
+    render().catch(alertBox);
+  }
+  </script>
+</body>
+</html>

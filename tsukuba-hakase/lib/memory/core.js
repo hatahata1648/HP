@@ -1,0 +1,136 @@
+// つくば博士の記憶の中身(Node とブラウザの両方で動く)。
+//   PCのサーバー:          index.js の createMemory がこれを使い、HTTP の入口をつける
+//   スマホだけで動かすとき: public/local-backend.js がこれを直接呼ぶ
+//
+//   const memory = await createMemoryCore({ store, summarize });
+//   await memory.route('GET', '/api/memory/people', searchParams, body) → { status, body } か null
+import { MemoryStore } from './store.js';
+import { MEMORY_INSTRUCTION, personMemoryText } from './context.js';
+import { FUNCTION_DECLARATIONS, handleTool, toFunctionResponse } from './tools.js';
+import { finalizeSession, geminiSummarizer } from './summarizer.js';
+import { matchFace, enrollFace } from './faces.js';
+
+export { FUNCTION_DECLARATIONS, toFunctionResponse, MemoryStore };
+
+// store: MemoryStore(init 済み)。summarize がなければ ai と summaryModel で Gemini に要約させる
+export async function createMemoryCore({ store, ai, summaryModel = 'gemini-3.5-flash-lite', summarize }) {
+  const summarizeFn = summarize || geminiSummarizer(ai, summaryModel);
+
+  // 記録ページ用
+  // GET    /api/memory/people            覚えている人の一覧
+  // GET    /api/memory/people/<id>       その人の詳細と会話の一覧
+  // POST   /api/memory/people/<id>       {name?, removeFact?, removeThread?, forgetFaces?} 訂正・一部を忘れる
+  // DELETE /api/memory/people/<id>[?withSessions=1]  その人を忘れる
+  // GET    /api/memory/sessions          会話の一覧(新しい順、要約つき)
+  // GET    /api/memory/sessions/<id>     会話の記録と要約
+  // GET    /api/memory/export            全部の記録(書き出し用)
+  // POST   /api/memory/import            書き出した記録を読み込む
+  async function records(method, pathname, params, body) {
+    const [, , , kind, id] = pathname.split('/'); // '', 'api', 'memory', kind, id
+    const ok = (b) => ({ status: 200, body: b });
+    const notFound = { status: 404, body: { error: 'not found' } };
+    if (kind === 'people' && !id && method === 'GET') {
+      const people = await store.listPeople();
+      return ok(people.map(({ id, name, facts, openThreads, sessionIds, lastSeenAt, faces = [] }) =>
+        ({ id, name, facts: facts.map((f) => f.text), openThreads, sessions: sessionIds.length, lastSeenAt, faces: faces.length })));
+    }
+    if (kind === 'people' && id) {
+      if (method === 'GET') {
+        const p = await store.getPerson(id);
+        if (!p) return notFound;
+        const sessions = (await store.listSessions(1000)).filter((s) => s.personId === id);
+        const { faces = [], ...rest } = p;
+        return ok({ ...rest, faces: faces.length, sessions });
+      }
+      if (method === 'POST') {
+        const p = await store.editPerson(id, body || {});
+        return p ? ok({ ok: true, name: p.name }) : notFound;
+      }
+      if (method === 'DELETE') {
+        return (await store.deletePerson(id, { withSessions: params?.get('withSessions') === '1' })) ? ok({ ok: true }) : notFound;
+      }
+    }
+    if (kind === 'sessions' && method === 'GET') {
+      if (!id) return ok(await store.listSessions(Number(params?.get('limit')) || 100));
+      const s = await store.getSession(id);
+      return s ? ok(s) : notFound;
+    }
+    if (kind === 'export' && method === 'GET') return ok(await store.exportAll());
+    if (kind === 'import' && method === 'POST') return ok({ ok: true, files: await store.importAll(body) });
+    return { status: 405, body: { error: 'method not allowed' } };
+  }
+
+  const memory = {
+    store,
+
+    // 会話の始まり。personId は顔認識などで相手が先に分かっているときだけ渡す。
+    startSession: (personId = null) => store.startSession(personId),
+
+    // liveConfig に足す tools と systemInstruction。相手が分かっていれば記憶を最初から入れる。
+    // faceStatus: 'match'(顔で本人と分かった)/ 'maybe'(たぶん本人。最初に確かめる)
+    async liveConfigPatch(persona, personId = null, { faceStatus = 'match' } = {}) {
+      let text = persona + MEMORY_INSTRUCTION;
+      const person = personId ? await store.getPerson(personId) : null;
+      if (person && faceStatus === 'maybe') {
+        text += `\n# 今の相手\n顔が${person.name}さんに似ていますが、確かではありません。最初に「${person.name}さんですよね?」と確かめ、そうなら identify_person を呼んでください。違えば名前を尋ねてください。\n`;
+      } else if (person) {
+        text += `\n# 今の相手(顔で分かりました。名前は聞かず、名前で呼びかけてください)\n${await personMemoryText(store, person)}\n`;
+      }
+      return { systemInstruction: text, tools: [{ functionDeclarations: FUNCTION_DECLARATIONS }] };
+    },
+
+    // 顔の照合。{ status: 'match' | 'maybe' | 'unknown', personId?, name?, distance }
+    matchFace: (descriptor) => matchFace(store, descriptor),
+
+    // 会話の途中で顔から相手が分かったとき。identify_person と同じ形の結果と、モデルに送る短い文を返す。
+    async faceIdentified(sessionId, personId) {
+      const person = await store.getPerson(personId);
+      if (!person) throw new Error(`person not found: ${personId}`);
+      await store.attachPerson(sessionId, personId);
+      const memory = await personMemoryText(store, person, { excludeSessionId: sessionId });
+      return { status: 'known', personId, memory,
+        text: `(目の前の人は顔から${person.name}さんだと分かりました。名前は聞き直さず、自然に話を続けてください。覚えていること:\n${memory})` };
+    },
+
+    // 今の会話の相手に顔を登録する(identify_person で名前が分かったあとに呼ぶ)
+    async enrollFace(sessionId, descriptor) {
+      const { personId } = await store.getMeta(sessionId);
+      if (!personId) return { status: 'error', message: 'まだ相手が分かっていません' };
+      return { status: 'ok', personId, faces: await enrollFace(store, personId, descriptor) };
+    },
+
+    // 名前が分かっていれば、その人(顔で始めた会話の相手)の名前を返す
+    async personName(personId) { return personId ? (await store.getPerson(personId))?.name || null : null; },
+
+    handleTool: (sessionId, name, args) => handleTool(store, sessionId, name, args),
+
+    endSession: (sessionId, convo) => finalizeSession(store, sessionId, convo, summarizeFn),
+
+    isRecordsPath: (pathname) => /^\/api\/memory\/(people|sessions|export|import)(\/|$)/.test(pathname),
+
+    // /api/memory/ の入口を、通信の方法に関係なく処理する。該当しなければ null
+    // POST /api/memory/tool  {sessionId, call:{id,name,args}} → {functionResponse}(そのまま sendToolResponse に渡せる)
+    // POST /api/memory/end   {sessionId, conversation} → 要約
+    // POST /api/memory/face/match  {descriptor}           → 顔の照合結果
+    // POST /api/memory/face        {sessionId, personId}  → 会話途中で顔から分かったとき。text を sendClientContent で送る
+    // POST /api/memory/face/enroll {sessionId, descriptor} → 今の相手に顔を登録
+    async route(method, pathname, params, body) {
+      if (!pathname.startsWith('/api/memory/')) return null;
+      if (memory.isRecordsPath(pathname)) return records(method, pathname, params, body);
+      if (method !== 'POST') return null;
+      const ok = (b) => ({ status: 200, body: b });
+      body ||= {};
+      if (pathname === '/api/memory/tool') {
+        const { call = {} } = body;
+        const result = await memory.handleTool(body.sessionId, call.name, call.args);
+        return ok({ functionResponse: toFunctionResponse(call, result) });
+      }
+      if (pathname === '/api/memory/face/match') return ok(await memory.matchFace(body.descriptor));
+      if (pathname === '/api/memory/face') return ok(await memory.faceIdentified(body.sessionId, body.personId));
+      if (pathname === '/api/memory/face/enroll') return ok(await memory.enrollFace(body.sessionId, body.descriptor));
+      if (pathname === '/api/memory/end') return ok({ summary: await memory.endSession(body.sessionId, body.conversation || {}) });
+      return null;
+    },
+  };
+  return memory;
+}
