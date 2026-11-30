@@ -6,17 +6,18 @@
   <title>つくば博士の記録</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <style>
-    :root { color-scheme: light dark;
+    :root { color-scheme: dark;
       --bg: light-dark(#faf8f4, #17151c); --panel: light-dark(#ffffff, #211e28); --ink: light-dark(#221f29, #f4ecdc);
       --sub: light-dark(#6c6676, #a39cae); --line: light-dark(#e6e1d8, #34303c); --shiho: light-dark(#5d4ba3, #a796e0);
       --gold: #b8913f; --warn: light-dark(#b3261e, #f2b8b5); --chip: light-dark(#efeaf8, #2d2839); }
     * { box-sizing: border-box; min-width: 0; }
     body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
-    header { display: flex; align-items: center; gap: 16px; padding: 20px max(4vw, 16px); border-bottom: 1px solid var(--line); }
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 20px max(4vw, 16px); border-bottom: 1px solid var(--line); }
     header img { width: 48px; height: 48px; }
     h1 { font-size: 26px; margin: 0; letter-spacing: -.01em; }
     header p { margin: 0; color: var(--sub); font-size: 14px; }
-    header .grow { flex: 1; }
+    header .grow { flex: 1 1 220px; }
+    body > .admintabs { margin: 12px max(4vw, 16px) 0; }
     button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
              border-radius: 8px; padding: 6px 12px; cursor: pointer; min-height: 36px; }
     button:hover { border-color: var(--shiho); }
@@ -53,7 +54,7 @@
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261130045143' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261130063722' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -61,6 +62,13 @@
   </script>
 </head>
 <body>
+  <nav class="admintabs" aria-label="管理"><a href="knowledge.html">博士の知識</a><a href="records.html" aria-current="page">会話の記録</a><a href="settings.html">設定</a><a href="./">博士に戻る</a></nav>
+  <style>
+    .admintabs { display: flex; gap: 6px; max-width: 900px; margin: 0 auto 16px; padding: 4px; border-radius: 14px; background: rgba(127,127,140,.14); overflow-x: auto; scrollbar-width: none; }
+    .admintabs a { flex: 1 0 auto; text-align: center; padding: 10px 8px; border-radius: 10px; color: inherit; text-decoration: none; font-size: 14px; white-space: nowrap; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+    .admintabs a[aria-current="page"] { background: #a796e0; color: #17151c; font-weight: 700; }
+    .admintabs a:last-child { flex: 0 0 auto; opacity: .8; }
+  </style>
   <header>
     <img src="icon.svg" alt="">
     <div class="grow">
@@ -83,9 +91,9 @@
     <section class="detail" id="detail"></section>
   </main>
   <script type="module">
-    import { apiFetch, standalone } from './api.js?v=20261130045143';
-    import { saveBackup } from './backup.js?v=20261130045143';
-    import { requireUnlock } from './lock.js?v=20261130045143';
+    import { apiFetch, standalone } from './api.js?v=20261130063722';
+    import { saveBackup } from './backup.js?v=20261130063722';
+    import { requireUnlock } from './lock.js?v=20261130063722';
     await requireUnlock(); // 合言葉が合うまで記録は読み込まない
   {
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -197,7 +205,7 @@
     // スマホだけ版: 記録はこのスマホの中にある。機種変更などに備えて書き出し・読み込みができる
     if (standalone) {
       document.getElementById('where').textContent = '博士が覚えている人と、会話の記録・要約です。記録はこのスマホの中にだけあります。';
-      for (const id of ['back', 'export', 'import']) document.getElementById(id).hidden = false;
+      for (const id of ['export', 'import']) document.getElementById(id).hidden = false;
       document.getElementById('back').onclick = () => { location.href = './'; };
       document.getElementById('export').onclick = async () => {
         try { await saveBackup(await api('/api/memory/export')); } catch (err) { alertBox(err); }

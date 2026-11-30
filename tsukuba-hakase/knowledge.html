@@ -67,7 +67,7 @@
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261130045143' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261130063722' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -76,6 +76,13 @@
 </head>
 <body>
   <main>
+  <nav class="admintabs" aria-label="管理"><a href="knowledge.html" aria-current="page">博士の知識</a><a href="records.html">会話の記録</a><a href="settings.html">設定</a><a href="./">博士に戻る</a></nav>
+  <style>
+    .admintabs { display: flex; gap: 6px; max-width: 900px; margin: 0 auto 16px; padding: 4px; border-radius: 14px; background: rgba(127,127,140,.14); overflow-x: auto; scrollbar-width: none; }
+    .admintabs a { flex: 1 0 auto; text-align: center; padding: 10px 8px; border-radius: 10px; color: inherit; text-decoration: none; font-size: 14px; white-space: nowrap; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+    .admintabs a[aria-current="page"] { background: #a796e0; color: #17151c; font-weight: 700; }
+    .admintabs a:last-child { flex: 0 0 auto; opacity: .8; }
+  </style>
     <header>
       <img src="icon.svg" alt="">
       <div><h1>博士の知識</h1><p class="note">博士に前もって知っておいてほしいことです。カードを押すと中身を見たり直したりできます。</p></div>
@@ -101,10 +108,6 @@
       </div>
     </details>
 
-    <div class="row">
-      <a class="btn" href="settings.html">設定に戻る</a>
-      <a class="btn" href="./">博士に戻る</a>
-    </div>
   </main>
 
   <dialog id="dlg">
@@ -124,9 +127,9 @@
   </dialog>
 
   <script type="module">
-    import { apiFetch } from './api.js?v=20261130045143';
-    import { saveBackup } from './backup.js?v=20261130045143';
-    import { requireUnlock } from './lock.js?v=20261130045143';
+    import { apiFetch } from './api.js?v=20261130063722';
+    import { saveBackup } from './backup.js?v=20261130063722';
+    import { requireUnlock } from './lock.js?v=20261130063722';
     await requireUnlock();
     const LIMIT = 20000;
     const $ = (id) => document.getElementById(id);

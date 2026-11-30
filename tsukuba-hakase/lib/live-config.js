@@ -1,6 +1,6 @@
 // Live API への接続設定と、会話を始めるときの返事を作る。
 // PCのサーバー(server.js)と、スマホだけで動かすとき(public/local-backend.js)の両方で使う。
-import { PERSONA, VOICE, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261130045143';
+import { PERSONA, VOICE, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261130063722';
 
 export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
 
@@ -12,6 +12,8 @@ export async function liveConfig(memory, { personId = null, resumeHandle = null,
     responseModalities: ['AUDIO'],
     ...(await memory.liveConfigPatch(PERSONA + nowContext(new Date(), timeZone), personId, { faceStatus })), // systemInstruction(人格+今の日時+記憶の指示)と tools
     speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+    // 話し終わりを早めに見きわめて、返事を早くする(既定より短い無音で「話し終わった」とみなす)
+    realtimeInputConfig: { automaticActivityDetection: { endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH', silenceDurationMs: 600, prefixPaddingMs: 200 } },
     inputAudioTranscription: {},
     outputAudioTranscription: {},
     // 圧縮なしだと音声の会話は15分が上限。古い部分を圧縮して、会話の長さを無制限にする

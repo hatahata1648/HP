@@ -6,6 +6,10 @@ const HASH = '08c97cfc5aa019ba5b3c901b35c267509f0aebc54bfcd0390e2527f68fcb7547';
 const ITERATIONS = 300000;
 // 最初から入れておくAPIキーを合言葉で暗号化したもの(scripts/encrypt-key.js で作る)。null なら入れない
 const DEFAULT_KEY_BOX = { salt: '17700081b529ce798d4299cb41372d2b', iv: '0670f116ec52e896b8f26d99', data: '325996b9dfd1c71c9b23fdc8b8eb73ebea74cf185268808544258dd0a791cd7a2627ea38fc923966f4024d4c2ff05e5cac2f84a30bba07b28d4e82894e780699694b60e52c' };
+// 合言葉なしで会話に使うキー(大内さんの希望で、公開ページはだれでも会話できる)。下の決まった文字列で開く。
+// これは見えにくくしているだけで、ページを調べればキーは取り出せる。Google Cloud でキーの使える場所を絞っておくこと。
+const OPEN_KEY_BOX = { salt: '100d31feb5cd0ff81544862f7a726c36', iv: '84fd2d560446796f19b67e07', data: 'ab7ed705dd25d6bd81f195221b69ccf46d07eebfb2bf97c1a83a9c20e76df6b327de4becf95dd9088eac33629030711e3346f27adf0effcc74b246125039e86f6fe1882174' };
+const OPEN_PASS = 'tsukuba-hakase-open-v1';
 const KEY = 'hakase.unlocked';
 
 async function derive(pass) {
@@ -19,16 +23,19 @@ async function derive(pass) {
 const fromHex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
 
 // 合言葉で箱を開けて、APIキーを取り出す。開けられなければ null
-async function openKeyBox(pass) {
-  if (!DEFAULT_KEY_BOX) return null;
+async function openKeyBox(pass, box = DEFAULT_KEY_BOX) {
+  if (!box) return null;
   try {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: fromHex(DEFAULT_KEY_BOX.salt), iterations: ITERATIONS },
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: fromHex(box.salt), iterations: ITERATIONS },
       base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromHex(DEFAULT_KEY_BOX.iv) }, key, fromHex(DEFAULT_KEY_BOX.data));
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromHex(box.iv) }, key, fromHex(box.data));
     return new TextDecoder().decode(plain);
   } catch { return null; }
 }
+
+// 会話用のキー(合言葉なし)。入っていなければ null
+export const openPublicKey = () => openKeyBox(OPEN_PASS, OPEN_KEY_BOX);
 
 const unlocked = () => { try { return sessionStorage.getItem(KEY) === HASH; } catch { return false; } };
 
@@ -68,7 +75,7 @@ export async function requireUnlock() {
       if (await derive(input.value) !== HASH) { msg.textContent = '合言葉がちがいます'; input.select(); return; }
       try { sessionStorage.setItem(KEY, HASH); } catch {}
       // まだAPIキーが入っていないスマホなら、最初から用意してあるキーを入れる
-      const { getSettings, saveSettings } = await import('./settings.js?v=20261130045143');
+      const { getSettings, saveSettings } = await import('./settings.js?v=20261130063722');
       if (!getSettings().apiKey) {
         const apiKey = await openKeyBox(input.value);
         if (apiKey) saveSettings({ apiKey });
