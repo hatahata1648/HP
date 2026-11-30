@@ -1,7 +1,7 @@
 // 記憶や会話の準備(/api/...)の窓口。
 //   PCのサーバーから開いたとき: そのままサーバーに送る
 //   スマホだけで動かすとき:     スマホの中(local-backend.js)で処理する
-import { STANDALONE } from './config.js?v=20261130030819';
+import { STANDALONE } from './config.js?v=20261130042352';
 
 // PCのサーバーで「スマホだけ版」を試すときは ?standalone=1 で開く(?standalone=0 で戻す)
 const flag = new URLSearchParams(location.search).get('standalone');
@@ -9,7 +9,7 @@ try { if (flag === '1') localStorage.setItem('hakase.standalone', '1'); if (flag
 export const standalone = STANDALONE || (() => { try { return localStorage.getItem('hakase.standalone') === '1'; } catch { return false; } })();
 
 let local = null;
-const loadLocal = () => (local ??= import('./local-backend.js?v=20261130030819'));
+const loadLocal = () => (local ??= import('./local-backend.js?v=20261130042352'));
 
 // fetch と同じ形(Response)で返す
 export async function apiFetch(path, opts = {}) {

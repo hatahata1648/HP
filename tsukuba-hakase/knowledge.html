@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17151c">
+  <title>博士の知識</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; --bg: #17151c; --panel: #211e28; --ink: #f4ecdc; --sub: #a39cae; --line: #34303c; --shiho: #a796e0; --gold: #d9b45a; --warn: #f2b8b5; }
+    * { box-sizing: border-box; min-width: 0; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+           padding: max(24px, env(safe-area-inset-top)) 16px 48px; }
+    main { max-width: 560px; margin: 0 auto; display: grid; gap: 20px; }
+    header { display: flex; gap: 14px; align-items: center; }
+    header img { width: 56px; height: 56px; }
+    h1 { font-size: 24px; margin: 0; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 12px; }
+    label { font-weight: 700; }
+    .note { color: var(--sub); font-size: 14px; margin: 0; }
+    input, select { font: inherit; width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+    .keyrow { display: flex; gap: 8px; }
+    .keyrow button { flex: none; white-space: nowrap; }
+    button, .btn { font: inherit; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 10px 16px; min-height: 48px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+    button.primary { background: var(--shiho); color: #17151c; border: 0; font-weight: 700; width: 100%; font-size: 19px; min-height: 56px; }
+    a { color: var(--shiho); }
+    ol { margin: 0; padding-left: 1.3em; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row > * { flex: 1; }
+    #msg { min-height: 1.7em; margin: 0; color: var(--gold); }
+    #msg.bad { color: var(--warn); }
+    textarea { font: inherit; width: 100%; min-height: 160px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; line-height: 1.6; }
+    .item { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+    .item .head { display: flex; gap: 8px; }
+    .item .head button { flex: none; }
+    .count { color: var(--sub); font-size: 14px; text-align: right; }
+    .count.over { color: var(--warn); font-weight: 700; }
+    .savebox { display: grid; gap: 6px; }
+    .empty { color: var(--sub); text-align: center; padding: 24px 0; }
+  </style>
+  <script>
+  // 新しい版が出ていたら読み直す(古い版が残っているとき用)
+  fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
+    if (build && build !== '20261130042352' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+      sessionStorage.setItem('hakase.reloadedFor', build);
+      const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
+    }
+  }).catch(() => {});
+  </script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icon.svg" alt="">
+      <div><h1>博士の知識</h1><p class="note">進路・進学・教育など、博士に前もって知っておいてほしいことを登録します。次の会話から博士が使います。</p></div>
+    </header>
+
+    <section class="panel">
+      <p class="note">1つの話題ごとに「見出し」と「内容」を書きます。箇条書きのままで大丈夫です。博士は話題に関係するときだけ、自分の知識として話します。全部で <b id="limit"></b> 字まで入れられます。</p>
+      <p class="note">知識はこの端末の中に保存されます。ぬいぐるみのスマホなど別の端末へは、下の「知識を書き出す」でファイルにして、向こうで「ファイルから読み込む」で移せます(テキストファイル .txt もそのまま読み込めます)。</p>
+    </section>
+
+    <div id="list"></div>
+    <button id="add" type="button">＋ 知識を追加する</button>
+
+    <div class="savebox">
+      <p id="total" class="count"></p>
+      <p id="msg" role="status"></p>
+      <button id="save" class="primary" type="button">保存する</button>
+    </div>
+
+    <div class="row">
+      <button id="export" type="button">知識を書き出す</button>
+      <button id="importBtn" type="button">ファイルから読み込む</button>
+      <input id="file" type="file" accept=".json,.txt,.md,application/json,text/plain" multiple hidden>
+    </div>
+
+    <div class="row">
+      <a class="btn" href="settings.html">設定に戻る</a>
+      <a class="btn" href="./">博士に戻る</a>
+    </div>
+
+  </main>
+  <script type="module">
+    import { apiFetch } from './api.js?v=20261130042352';
+    import { saveBackup } from './backup.js?v=20261130042352';
+    import { requireUnlock } from './lock.js?v=20261130042352';
+    await requireUnlock();
+    const LIMIT = 20000;
+    const $ = (id) => document.getElementById(id);
+    const api = async (path, opts) => { const r = await apiFetch(path, opts); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j; };
+    let items = [];
+    let dirty = false;
+    $('limit').textContent = LIMIT.toLocaleString();
+    const say = (t, bad = false) => { $('msg').textContent = t; $('msg').className = bad ? 'bad' : ''; };
+    const total = () => items.reduce((n, k) => n + k.title.trim().length + k.text.trim().length, 0);
+    function showTotal() {
+      const n = total();
+      $('total').textContent = `全部で ${n.toLocaleString()} / ${LIMIT.toLocaleString()} 字` + (dirty ? '(まだ保存していません)' : '');
+      $('total').className = 'count' + (n > LIMIT ? ' over' : '');
+    }
+    const touch = () => { dirty = true; say(''); showTotal(); };
+    function render() {
+      const list = $('list');
+      list.innerHTML = '';
+      list.style.cssText = 'display:grid;gap:14px';
+      if (!items.length) list.innerHTML = '<p class="empty">まだ何も登録されていません。「＋ 知識を追加する」から始めます。</p>';
+      items.forEach((k, i) => {
+        const el = document.createElement('div');
+        el.className = 'item';
+        el.innerHTML = `<div class="head"><input placeholder="見出し(例: 総合型選抜のスケジュール)" aria-label="見出し"><button type="button">消す</button></div>
+          <textarea placeholder="内容(例: 出願は9月から。面接と小論文がある大学が多い。)" aria-label="内容"></textarea><p class="count"></p>`;
+        const [title, del] = el.querySelectorAll('input, button');
+        const text = el.querySelector('textarea');
+        const count = el.querySelector('.count');
+        const upd = () => { count.textContent = `${(k.title.length + k.text.length).toLocaleString()} 字`; };
+        title.value = k.title; text.value = k.text; upd();
+        title.oninput = () => { k.title = title.value; upd(); touch(); };
+        text.oninput = () => { k.text = text.value; upd(); touch(); };
+        del.onclick = () => { if (!confirm(`「${k.title || '見出しなし'}」を消しますか?`)) return; items.splice(i, 1); touch(); render(); };
+        list.append(el);
+      });
+      showTotal();
+    }
+    $('add').onclick = () => { items.push({ title: '', text: '' }); touch(); render(); $('list').lastElementChild.querySelector('input').focus(); };
+    $('save').onclick = async () => {
+      if (total() > LIMIT) return say(`全部で${LIMIT.toLocaleString()}字までです。少し短くしてください。`, true);
+      try {
+        const r = await api('/api/memory/knowledge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items }) });
+        items = r.items; dirty = false; render();
+        say(`保存しました(${items.length}件)。次の会話から博士が使います。`);
+      } catch (err) { say('保存できませんでした: ' + err.message, true); }
+    };
+    $('export').onclick = async () => {
+      if (dirty) return say('先に「保存する」を押してください。', true);
+      await saveBackup({ app: 'tsukuba-hakase', version: 1, kind: 'knowledge', exportedAt: new Date().toISOString(), files: { 'knowledge/items.json': items } }, 'tsukuba-hakase-knowledge');
+    };
+    $('importBtn').onclick = () => $('file').click();
+    $('file').onchange = async () => {
+      let added = 0;
+      for (const f of $('file').files) {
+        const t = await f.text();
+        if (/\.json$/i.test(f.name) || f.type === 'application/json') {
+          try {
+            const j = JSON.parse(t);
+            const got = j?.files?.['knowledge/items.json'] ?? (Array.isArray(j) ? j : null);
+            if (!Array.isArray(got)) { say(`${f.name} に知識が入っていません。`, true); continue; }
+            for (const k of got) { items.push({ title: String(k.title || ''), text: String(k.text || '') }); added++; }
+          } catch { say(`${f.name} を読めませんでした。`, true); }
+        } else {
+          items.push({ title: f.name.replace(/\.[^.]+$/, ''), text: t.trim() }); added++;
+        }
+      }
+      $('file').value = '';
+      if (added) { touch(); render(); say(`${added}件 読み込みました。よければ「保存する」を押してください。`); }
+    };
+    window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+    try { items = await api('/api/memory/knowledge'); } catch (err) { say('読み込めませんでした: ' + err.message, true); }
+    render();
+  </script>
+</body>
+</html>

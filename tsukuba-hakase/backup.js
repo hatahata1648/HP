@@ -1,8 +1,8 @@
 // 記録の書き出し(スマホだけ版)。
 //   Androidアプリ: アプリの中に一度保存して、共有メニュー(Googleドライブ、メールなど)で渡す
 //   ブラウザ・ホーム画面アプリ: 共有メニューが使えれば共有、だめならファイルとしてダウンロード
-export async function saveBackup(dump) {
-  const name = `tsukuba-hakase-${new Date().toISOString().slice(0, 10)}.json`;
+export async function saveBackup(dump, prefix = 'tsukuba-hakase') {
+  const name = `${prefix}-${new Date().toISOString().slice(0, 10)}.json`;
   const text = JSON.stringify(dump, null, 2);
   const cap = globalThis.Capacitor?.Plugins;
   if (cap?.Filesystem && cap?.Share) {

@@ -30,7 +30,7 @@ export class MemoryStore {
 
   async init() {
     if (typeof this.backend === 'string') {
-      const { fsBackend } = await import('./fs-backend.js?v=20261130030819');
+      const { fsBackend } = await import('./fs-backend.js?v=20261130042352');
       this.root = this.backend;
       this.backend = await fsBackend(this.backend);
     }
@@ -160,10 +160,14 @@ export class MemoryStore {
     for (const k of await this.backend.list(`sessions/${id}/`)) await this.backend.del(k);
   }
 
+  // 博士の前提知識(進路・進学・教育など)。[{ id, title, text, updatedAt }]
+  async getKnowledge() { return this.read('knowledge/items.json', []); }
+  async saveKnowledge(items) { await this.backend.put('knowledge/items.json', items); return items; }
+
   // 全部の記録を1つのものにまとめる / 戻す(スマホの記録の書き出し・読み込み用)
   async exportAll() {
     const out = {};
-    for (const prefix of ['people/', 'sessions/']) for (const k of await this.backend.list(prefix)) out[k] = await this.backend.get(k);
+    for (const prefix of ['people/', 'sessions/', 'knowledge/']) for (const k of await this.backend.list(prefix)) out[k] = await this.backend.get(k);
     return { app: 'tsukuba-hakase', version: 1, exportedAt: nowIso(), files: out };
   }
 
@@ -171,7 +175,7 @@ export class MemoryStore {
     if (dump?.app !== 'tsukuba-hakase' || typeof dump.files !== 'object') throw new Error('つくば博士の記録ではありません');
     let n = 0;
     for (const [k, v] of Object.entries(dump.files)) {
-      if (!/^(people\/p_[0-9a-f]+\.json|sessions\/s_[0-9a-zA-Z-]+\/(meta|transcript|summary)\.(json|md))$/.test(k)) continue;
+      if (!/^(knowledge\/items\.json|people\/p_[0-9a-f]+\.json|sessions\/s_[0-9a-zA-Z-]+\/(meta|transcript|summary)\.(json|md))$/.test(k)) continue;
       await this.backend.put(k, v);
       n++;
     }

@@ -9,9 +9,9 @@
 // URLで調整できること:  ?debug=1 文字起こしを表示(画面の2秒長押しでも切り替え) / ?idle=60 何秒黙ったら待機に戻るか
 //                       ?wake=0.04 待機中に起きる声の大きさ / ?camera=0 カメラを使わない / ?mirror=1 視線の左右を逆にする
 //                       ?sound=0 起きる・眠るときの効果音を鳴らさない
-import { GoogleGenAI } from './vendor/genai.js?v=20261130030819';
-import { apiFetch, standalone } from './api.js?v=20261130030819';
-import { getSettings } from './settings.js?v=20261130030819';
+import { GoogleGenAI } from './vendor/genai.js?v=20261130042352';
+import { apiFetch, standalone } from './api.js?v=20261130042352';
+import { getSettings } from './settings.js?v=20261130042352';
 
 const params = new URLSearchParams(location.search);
 let DEBUG = params.has('debug');
@@ -294,7 +294,7 @@ async function unlock() {
     }
     micStream = stream;
     micCtx = new AudioContext();
-    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261130030819');
+    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261130042352');
     const node = new AudioWorkletNode(micCtx, 'mic-processor');
     node.port.onmessage = (e) => onMicChunk(e.data);
     micCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
@@ -345,7 +345,7 @@ async function startCamera(stream) {
   camVideo.srcObject = new MediaStream(stream.getVideoTracks());
   await camVideo.play().catch(() => {});
   try {
-    const { startFaceWatch } = await import('./face.js?v=20261130030819');
+    const { startFaceWatch } = await import('./face.js?v=20261130042352');
     faceWatch = await startFaceWatch(camVideo, { onFace, onBox: (b) => { faceBox = b; } });
     log('顔の見張りを始めました');
   } catch (err) {
@@ -645,7 +645,6 @@ addEventListener('pagehide', () => {
 // スマホだけ版で、まだAPIキーが入っていなければ、最初に設定画面へ案内する
 if (standalone && !getSettings().apiKey) {
   // ボタンはいつも「会話をはじめる」。このスマホで初めてのときだけ、先に合言葉を聞く
-  $('tapSub').textContent = 'はじめてのときは、先に合言葉を入れます';
   tapEl.addEventListener('click', () => { location.href = 'settings.html'; });
 } else {
   tapEl.addEventListener('click', unlock);
