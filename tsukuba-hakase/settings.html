@@ -33,7 +33,7 @@
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261130044355' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261130045143' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -74,8 +74,8 @@
     </div>
   </main>
   <script type="module">
-    import { getSettings, saveSettings, VOICES } from './settings.js?v=20261130044355';
-    import { requireUnlock } from './lock.js?v=20261130044355';
+    import { getSettings, saveSettings, VOICES } from './settings.js?v=20261130045143';
+    import { requireUnlock } from './lock.js?v=20261130045143';
     await requireUnlock(); // 合言葉が合うまで、保存してあるAPIキーを画面に出さない
     const $ = (id) => document.getElementById(id);
     const s = getSettings();

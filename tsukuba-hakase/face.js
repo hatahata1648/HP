@@ -1,14 +1,14 @@
 // つくば博士 顔の見張り役(ブラウザ側)。
 // カメラの映像から、人がいるか、誰かを調べる。顔の写真はどこにも送らず、128個の数(特徴)だけをサーバー(スマホだけ版ではスマホの中の記憶)で照合する。
 //
-//   import { startFaceWatch } from './face.js?v=20261130044355';
+//   import { startFaceWatch } from './face.js?v=20261130045143';
 //   const watch = await startFaceWatch(videoEl, { onFace: ({ present, personId, name, status, descriptor }) => { ... } });
 //   watch.latestDescriptor()  // いま見えている顔の特徴(登録用)
 //   watch.stop()
 //
 // face-api(MIT, @vladmandic/face-api 1.7.15)と重みは public/vendor/ と public/models/ に置いてある。
-import * as faceapi from './vendor/face-api.esm.js?v=20261130044355';
-import { apiFetch } from './api.js?v=20261130044355';
+import * as faceapi from './vendor/face-api.esm.js?v=20261130045143';
+import { apiFetch } from './api.js?v=20261130045143';
 
 const MODEL_URL = new URL('./models/', import.meta.url).href;
 let loading = null;
