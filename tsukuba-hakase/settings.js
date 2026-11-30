@@ -1,4 +1,6 @@
 // スマホだけで動かすときの設定(APIキー・声など)。このスマホの中にだけ保存する。
+import { DEFAULT_API_KEY } from './config.js';
+
 const KEY = 'hakase.settings';
 
 export const VOICES = [
@@ -8,7 +10,7 @@ export const VOICES = [
   ['Charon', '落ち着いた説明調の声'],
 ];
 
-export const DEFAULTS = { apiKey: '', voice: 'Achird', liveModel: 'gemini-3.8-live', summaryModel: 'gemini-3.5-flash-lite', timeZone: 'Asia/Tokyo' };
+export const DEFAULTS = { apiKey: DEFAULT_API_KEY || '', voice: 'Achird', liveModel: 'gemini-3.8-live', summaryModel: 'gemini-3.5-flash-lite', timeZone: 'Asia/Tokyo' };
 
 export function getSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; }

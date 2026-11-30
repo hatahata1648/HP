@@ -633,7 +633,7 @@ addEventListener('pagehide', () => {
 // スマホだけ版で、まだAPIキーが入っていなければ、最初に設定画面へ案内する
 if (standalone && !getSettings().apiKey) {
   tapEl.querySelector('.tap-main').textContent = 'はじめに設定をします';
-  $('tapSub').textContent = 'GeminiのAPIキーを入れてください';
+  $('tapSub').textContent = '合言葉(またはGeminiのAPIキー)を入れてください';
   tapEl.addEventListener('click', () => { location.href = 'settings.html'; });
 } else {
   tapEl.addEventListener('click', unlock);

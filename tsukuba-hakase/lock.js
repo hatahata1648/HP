@@ -4,6 +4,8 @@
 const SALT = '9b7fcb29455185a04b80012ff55b031a';
 const HASH = '08c97cfc5aa019ba5b3c901b35c267509f0aebc54bfcd0390e2527f68fcb7547';
 const ITERATIONS = 300000;
+// 最初から入れておくAPIキーを合言葉で暗号化したもの(scripts/encrypt-key.js で作る)。null なら入れない
+const DEFAULT_KEY_BOX = { salt: '17700081b529ce798d4299cb41372d2b', iv: '0670f116ec52e896b8f26d99', data: '325996b9dfd1c71c9b23fdc8b8eb73ebea74cf185268808544258dd0a791cd7a2627ea38fc923966f4024d4c2ff05e5cac2f84a30bba07b28d4e82894e780699694b60e52c' };
 const KEY = 'hakase.unlocked';
 
 async function derive(pass) {
@@ -12,6 +14,20 @@ async function derive(pass) {
   const salt = Uint8Array.from(SALT.match(/../g), (h) => parseInt(h, 16));
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITERATIONS }, base, 256);
   return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const fromHex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+
+// 合言葉で箱を開けて、APIキーを取り出す。開けられなければ null
+async function openKeyBox(pass) {
+  if (!DEFAULT_KEY_BOX) return null;
+  try {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: fromHex(DEFAULT_KEY_BOX.salt), iterations: ITERATIONS },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromHex(DEFAULT_KEY_BOX.iv) }, key, fromHex(DEFAULT_KEY_BOX.data));
+    return new TextDecoder().decode(plain);
+  } catch { return null; }
 }
 
 const unlocked = () => { try { return sessionStorage.getItem(KEY) === HASH; } catch { return false; } };
@@ -51,6 +67,12 @@ export async function requireUnlock() {
       msg.textContent = '';
       if (await derive(input.value) !== HASH) { msg.textContent = '合言葉がちがいます'; input.select(); return; }
       try { sessionStorage.setItem(KEY, HASH); } catch {}
+      // まだAPIキーが入っていないスマホなら、最初から用意してあるキーを入れる
+      const { getSettings, saveSettings } = await import('./settings.js');
+      if (!getSettings().apiKey) {
+        const apiKey = await openKeyBox(input.value);
+        if (apiKey) saveSettings({ apiKey });
+      }
       resolve();
     });
   });
