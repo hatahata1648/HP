@@ -53,7 +53,7 @@
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261130030027' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261130030819' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -83,9 +83,9 @@
     <section class="detail" id="detail"></section>
   </main>
   <script type="module">
-    import { apiFetch, standalone } from './api.js?v=20261130030027';
-    import { saveBackup } from './backup.js?v=20261130030027';
-    import { requireUnlock } from './lock.js?v=20261130030027';
+    import { apiFetch, standalone } from './api.js?v=20261130030819';
+    import { saveBackup } from './backup.js?v=20261130030819';
+    import { requireUnlock } from './lock.js?v=20261130030819';
     await requireUnlock(); // 合言葉が合うまで記録は読み込まない
   {
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -1,6 +1,6 @@
 // 顔の特徴(ブラウザの face-api が出す128個の数)を人物ごとに保存し、照合する。
 // 顔の写真そのものは保存しない。
-import { nowIso } from './store.js?v=20261130030027';
+import { nowIso } from './store.js?v=20261130030819';
 
 export const DESCRIPTOR_LENGTH = 128;
 const MAX_FACES_PER_PERSON = 10;
