@@ -7,11 +7,20 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130030027">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>つくば博士</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261130030027">
+  <script>
+  // 新しい版が出ていたら読み直す(古い版が残っているとき用)
+  fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
+    if (build && build !== '20261130030027' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+      sessionStorage.setItem('hakase.reloadedFor', build);
+      const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
+    }
+  }).catch(() => {});
+  </script>
 </head>
 <body data-state="off">
   <!-- 博士の顔。表情は svg の data-mood、口は --m、視線は --gx / --gy で動く(docs/reference-sheet.html 参照) -->
@@ -65,6 +74,6 @@
 
   <video id="camera" class="camera" playsinline muted></video>
   <section id="log" class="log" aria-live="polite"></section>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=20261130030027"></script>
 </body>
 </html>

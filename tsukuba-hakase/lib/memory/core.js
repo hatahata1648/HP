@@ -4,11 +4,11 @@
 //
 //   const memory = await createMemoryCore({ store, summarize });
 //   await memory.route('GET', '/api/memory/people', searchParams, body) → { status, body } か null
-import { MemoryStore } from './store.js';
-import { MEMORY_INSTRUCTION, personMemoryText } from './context.js';
-import { FUNCTION_DECLARATIONS, handleTool, toFunctionResponse } from './tools.js';
-import { finalizeSession, geminiSummarizer } from './summarizer.js';
-import { matchFace, enrollFace } from './faces.js';
+import { MemoryStore } from './store.js?v=20261130030027';
+import { MEMORY_INSTRUCTION, personMemoryText } from './context.js?v=20261130030027';
+import { FUNCTION_DECLARATIONS, handleTool, toFunctionResponse } from './tools.js?v=20261130030027';
+import { finalizeSession, geminiSummarizer } from './summarizer.js?v=20261130030027';
+import { matchFace, enrollFace } from './faces.js?v=20261130030027';
 
 export { FUNCTION_DECLARATIONS, toFunctionResponse, MemoryStore };
 
