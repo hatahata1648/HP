@@ -30,7 +30,7 @@ export class MemoryStore {
 
   async init() {
     if (typeof this.backend === 'string') {
-      const { fsBackend } = await import('./fs-backend.js?v=20261130042352');
+      const { fsBackend } = await import('./fs-backend.js?v=20261130044355');
       this.root = this.backend;
       this.backend = await fsBackend(this.backend);
     }
@@ -161,7 +161,12 @@ export class MemoryStore {
   }
 
   // 博士の前提知識(進路・進学・教育など)。[{ id, title, text, updatedAt }]
-  async getKnowledge() { return this.read('knowledge/items.json', []); }
+  // まだ一度も保存していない端末では、同梱の初期知識(defaultKnowledge)を使う。空で保存したら空のまま。
+  async getKnowledge() {
+    const saved = await this.read('knowledge/items.json');
+    if (saved) return saved;
+    try { return (await this.defaultKnowledge?.()) || []; } catch { return []; }
+  }
   async saveKnowledge(items) { await this.backend.put('knowledge/items.json', items); return items; }
 
   // 全部の記録を1つのものにまとめる / 戻す(スマホの記録の書き出し・読み込み用)

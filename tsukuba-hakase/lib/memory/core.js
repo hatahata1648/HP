@@ -4,16 +4,21 @@
 //
 //   const memory = await createMemoryCore({ store, summarize });
 //   await memory.route('GET', '/api/memory/people', searchParams, body) → { status, body } か null
-import { MemoryStore } from './store.js?v=20261130042352';
-import { MEMORY_INSTRUCTION, personMemoryText } from './context.js?v=20261130042352';
-import { FUNCTION_DECLARATIONS, handleTool, toFunctionResponse } from './tools.js?v=20261130042352';
-import { finalizeSession, geminiSummarizer } from './summarizer.js?v=20261130042352';
-import { matchFace, enrollFace } from './faces.js?v=20261130042352';
+import { MemoryStore } from './store.js?v=20261130044355';
+import { MEMORY_INSTRUCTION, personMemoryText } from './context.js?v=20261130044355';
+import { FUNCTION_DECLARATIONS, handleTool, toFunctionResponse } from './tools.js?v=20261130044355';
+import { finalizeSession, geminiSummarizer } from './summarizer.js?v=20261130044355';
+import { matchFace, enrollFace } from './faces.js?v=20261130044355';
 
 export { FUNCTION_DECLARATIONS, toFunctionResponse, MemoryStore };
 
 // store: MemoryStore(init 済み)。summarize がなければ ai と summaryModel で Gemini に要約させる
-export async function createMemoryCore({ store, ai, summaryModel = 'gemini-3.5-flash-lite', summarize }) {
+// defaultKnowledge: 初期知識を返す関数(知識ページの書き出しと同じ形の JSON を読む)。端末にまだ知識が保存されていないときだけ使う。
+export async function createMemoryCore({ store, ai, summaryModel = 'gemini-3.5-flash-lite', summarize, defaultKnowledge }) {
+  if (defaultKnowledge) {
+    let cache = null;
+    store.defaultKnowledge = () => (cache ??= Promise.resolve(defaultKnowledge()).then(knowledgeFromDump).catch((err) => { cache = null; throw err; }));
+  }
   const summarizeFn = summarize || geminiSummarizer(ai, summaryModel);
 
   // 記録ページ用
@@ -169,4 +174,13 @@ export function knowledgeText(items) {
   return `\n# 博士の前提知識(進路・進学・教育など)\n` +
     `以下は先生方が登録した、博士が知っておくべきことです。話題に関係するときだけ、自分の知識として自然に使ってください。` +
     `読み上げたり「登録されている」と言ったりはしません。ここに無いことや自信のないことは、決めつけずに先生や学校に確かめるよう勧めてください。\n\n${body}\n`;
+}
+
+// 知識の書き出しファイル({ files: { 'knowledge/items.json': [...] } })または配列から、知識の一覧を作る
+export function knowledgeFromDump(dump) {
+  const items = Array.isArray(dump) ? dump : dump?.files?.['knowledge/items.json'];
+  if (!Array.isArray(items)) return [];
+  return items.map((k, i) => ({ id: /^k_[0-9a-z]+$/.test(k?.id) ? k.id : `k_d${String(i + 1).padStart(2, '0')}`,
+    title: String(k?.title ?? '').trim(), text: String(k?.text ?? '').trim(), updatedAt: k?.updatedAt || dump?.exportedAt || null }))
+    .filter((k) => k.title || k.text);
 }

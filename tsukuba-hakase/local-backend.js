@@ -1,12 +1,12 @@
 // スマホだけで動かすときの「サーバーの代わり」。server.js と同じ /api/... を、スマホの中で処理する。
 // - 記憶と会話の記録はこのスマホの IndexedDB に保存する(memory/ のコードをそのまま使う)
 // - Live API には、設定画面で入れた本人のAPIキーで直接つなぐ(キーはこのスマホの中にだけある)
-import { GoogleGenAI } from './vendor/genai.js?v=20261130042352';
-import { MemoryStore } from './lib/memory/store.js?v=20261130042352';
-import { idbBackend } from './lib/memory/idb-backend.js?v=20261130042352';
-import { createMemoryCore } from './lib/memory/core.js?v=20261130042352';
-import { createSession } from './lib/live-config.js?v=20261130042352';
-import { getSettings } from './settings.js?v=20261130042352';
+import { GoogleGenAI } from './vendor/genai.js?v=20261130044355';
+import { MemoryStore } from './lib/memory/store.js?v=20261130044355';
+import { idbBackend } from './lib/memory/idb-backend.js?v=20261130044355';
+import { createMemoryCore } from './lib/memory/core.js?v=20261130044355';
+import { createSession } from './lib/live-config.js?v=20261130044355';
+import { getSettings } from './settings.js?v=20261130044355';
 
 let ready = null, keyChecked = null;
 
@@ -16,7 +16,9 @@ function init() {
     const ai = new GoogleGenAI({ apiKey: settings.apiKey, httpOptions: { apiVersion: 'v1alpha' } });
     const store = await new MemoryStore(idbBackend()).init();
     navigator.storage?.persist?.().catch(() => {}); // スマホの空き容量が減っても記録を消されないように頼む
-    const memory = await createMemoryCore({ store, ai, summaryModel: settings.summaryModel });
+    const memory = await createMemoryCore({ store, ai, summaryModel: settings.summaryModel,
+      // 同梱の初期知識(npm run build:app が knowledge/ から取り込む)。知識ページで保存するまで使う
+      defaultKnowledge: async () => { const r = await fetch('knowledge-default.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('no default knowledge'); return r.json(); } });
     return { settings, ai, memory };
   })();
   return ready;
