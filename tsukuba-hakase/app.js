@@ -275,7 +275,7 @@ async function unlock() {
     loadSounds();
 
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('このブラウザではマイクを使えません。https のアドレスで開いてください。');
-    const stream = await navigator.mediaDevices.getUserMedia({
+    let stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: USE_CAMERA ? { facingMode: 'user', width: 640, height: 480 } : false,
     }).catch((err) => {
@@ -283,6 +283,15 @@ async function unlock() {
       log(`カメラが使えないので声だけで動きます: ${err.message}`);
       return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     });
+    // カメラはインカメラ(画面側)を使う。外側のカメラが選ばれていたら、インカメラに取り直す
+    const cam = stream.getVideoTracks()[0];
+    if (cam && cam.getSettings?.().facingMode === 'environment') {
+      try {
+        const front = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'user' }, width: 640, height: 480 } });
+        cam.stop();
+        stream = new MediaStream([...stream.getAudioTracks(), ...front.getVideoTracks()]);
+      } catch (err) { log(`インカメラに切り替えられませんでした: ${err.message}`); }
+    }
     micStream = stream;
     micCtx = new AudioContext();
     await micCtx.audioWorklet.addModule('mic-worklet.js');
@@ -293,12 +302,11 @@ async function unlock() {
     for (const ctx of [micCtx, outCtx]) ctx.addEventListener('statechange', () => { if (ctx.state !== 'running') resumeAudio(); });
 
     unlocked = true;
-    faceArmed = false; // タップした人の顔ではすぐ起きない(一度離れてから)
     if (stream.getVideoTracks().length) startCamera(stream);
     await keepScreenOn();
     setInterval(tick, 1000);
-    // 博士は眠った状態で待つ。話しかける(または一度離れてから顔を見せる)と起きる
-    setState('idle', SLEEP_HINT);
+    // 「会話をはじめる」で博士が起きてあいさつする。会話が終わると眠り、話しかけると(または顔を見せると)また起きる
+    startConversation('tap');
   } catch (err) {
     console.error(err);
     const denied = err.name === 'NotAllowedError';
