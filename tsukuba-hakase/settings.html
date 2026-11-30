@@ -65,6 +65,8 @@
   </main>
   <script type="module">
     import { getSettings, saveSettings, VOICES } from './settings.js';
+    import { requireUnlock } from './lock.js';
+    await requireUnlock(); // 合言葉が合うまで、保存してあるAPIキーを画面に出さない
     const $ = (id) => document.getElementById(id);
     const s = getSettings();
     $('apiKey').value = s.apiKey;
