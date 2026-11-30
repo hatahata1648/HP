@@ -115,7 +115,12 @@ body.debug .camera { width: 112px; height: 84px; opacity: .85; top: max(8px, env
 .turn.hakase { color: #d9cdf5; }
 .note { color: var(--dim); margin: 2px 0; }
 
-/* スマホだけ版: 起こす前の画面に「設定」「記録」を出す */
-.links { display: none; }
-body.standalone[data-state="off"] .links { display: flex; position: fixed; z-index: 3; top: max(14px, env(safe-area-inset-top)); right: 14px; gap: 8px; }
-.links a { color: var(--cream); text-decoration: none; font-size: 15px; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(244,236,220,.3); background: rgba(23,21,28,.6); }
+
+/* 横向き: 顔を画面の高さに合わせ、案内の文字が口元にかからないよう小さくする */
+@media (orientation: landscape) {
+  .stage { padding-bottom: 0; }
+  .hakase { width: min(70vw, 78vh); }
+  .tap { padding-bottom: max(16px, env(safe-area-inset-bottom)); background: linear-gradient(transparent 55%, rgba(23,21,28,.92) 88%); }
+  .tap-main { font-size: 19px; padding: 10px 22px; }
+  .status { bottom: max(8px, env(safe-area-inset-bottom)); font-size: 14px; }
+}

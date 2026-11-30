@@ -15,7 +15,7 @@ import { getSettings } from './settings.js';
 
 const params = new URLSearchParams(location.search);
 let DEBUG = params.has('debug');
-const IDLE_AFTER_MS = Number(params.get('idle') || 60) * 1000;
+const IDLE_AFTER_MS = Number(params.get('idle') || 180) * 1000; // 3分だれも話さなければ眠る
 const FAREWELL_AFTER_MS = 7000;    // 「またね」のあと、博士が見送ってからこれだけ静かなら終える
 const WAKE_RMS = Number(params.get('wake') || 0.04);
 const WAKE_CHUNKS = 3;             // 100ms × 3 = 0.3秒続いたら声とみなす
@@ -24,7 +24,8 @@ const USE_CAMERA = params.get('camera') !== '0';
 const MIRROR = params.get('mirror') === '1';
 const SOUND = params.get('sound') !== '0';
 const MAX_RECONNECTS = 3;
-const FAREWELL = /(さようなら|さよなら|またね|また今度|バイバイ|ばいばい|おやすみ|じゃあね|失礼します|行ってきます)/;
+const FAREWELL = /(さようなら|さよなら|またね|また今度|バイバイ|ばいばい|おやすみ|じゃあね|失礼します|行ってきます)|(おわる|おわり|終わる|終わり|終了|おしまい|終わりにしよう|おわりにしよう)[。!！、\s]*$/;
+const SLEEP_HINT = '話しかけると博士が起きます';
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $('status'), logEl = $('log'), tapEl = $('tap'), faceEl = $('hakase');
@@ -292,10 +293,12 @@ async function unlock() {
     for (const ctx of [micCtx, outCtx]) ctx.addEventListener('statechange', () => { if (ctx.state !== 'running') resumeAudio(); });
 
     unlocked = true;
-    if (stream.getVideoTracks().length) startCamera(stream); // 顔の準備は待たずに会話を始める
+    faceArmed = false; // タップした人の顔ではすぐ起きない(一度離れてから)
+    if (stream.getVideoTracks().length) startCamera(stream);
     await keepScreenOn();
     setInterval(tick, 1000);
-    startConversation('tap');
+    // 博士は眠った状態で待つ。話しかける(または一度離れてから顔を見せる)と起きる
+    setState('idle', SLEEP_HINT);
   } catch (err) {
     console.error(err);
     const denied = err.name === 'NotAllowedError';
@@ -406,9 +409,10 @@ document.addEventListener('visibilitychange', async () => {
 addEventListener('offline', () => setTrouble('Wi-Fiにつながっていません'));
 addEventListener('online', () => { clearTrouble(); retryAfter = 0; });
 
-// 画面を2秒長押しすると、調整用の表示を出し入れする(ぬいぐるみに入れたまま確かめる用)
+// 会話の画面には設定のボタンを置かない。画面を3秒長押しすると設定の画面へ(合言葉が要る)。
+// 調整用の表示は ?debug=1 で出す。
 let pressTimer = null;
-addEventListener('pointerdown', () => { pressTimer = setTimeout(() => { DEBUG = !DEBUG; document.body.classList.toggle('debug', DEBUG); }, 2000); });
+addEventListener('pointerdown', () => { pressTimer = setTimeout(() => { location.href = 'settings.html'; }, 3000); });
 addEventListener('pointerup', () => clearTimeout(pressTimer));
 addEventListener('pointercancel', () => clearTimeout(pressTimer));
 
@@ -602,7 +606,7 @@ async function endConversation(reason) {
   preRoll = [];
   loudChunks = 0;
   faceArmed = !face.present; // 目の前の人がいったん離れるまでは、顔では話しかけない
-  setState('idle', '');
+  setState('idle', SLEEP_HINT);
 }
 
 // 送れなかった会話の記録は、スマホに置いておき、あとで送り直す
