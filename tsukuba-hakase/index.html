@@ -7,15 +7,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130063722">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201004527">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>つくば博士</title>
-  <link rel="stylesheet" href="style.css?v=20261130063722">
+  <link rel="preload" href="face/sky.jpg" as="image">
+  <link rel="stylesheet" href="style.css?v=20261201004527">
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261130063722' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261201004527' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -23,58 +24,97 @@
   </script>
 </head>
 <body data-state="off">
-  <!-- 博士の顔。表情は svg の data-mood、口は --m、視線は --gx / --gy で動く(docs/reference-sheet.html 参照) -->
+  <div class="sky" aria-hidden="true"><div class="sky-img"></div><div class="stars"></div><div class="stars stars-b"></div></div>
+  <!-- 博士の顔。表情は svg の data-mood、口は --m、視線は --gx / --gy で動く(docs/reference-sheet.html 参照)。
+       眉・ひげ・鼻はフェルトの質感の画像(face/*.webp、生成AIで作成)。目と眼鏡はベクターで描く。 -->
   <main class="stage" aria-hidden="true">
-    <svg id="hakase" class="hakase" data-mood="sleepy" viewBox="30 30 340 290">
+    <svg id="hakase" class="hakase" data-mood="sleepy" viewBox="20 20 360 330">
       <defs>
         <radialGradient id="hkGlow">
-          <stop offset="0" stop-color="#8a78c8" stop-opacity=".55"/>
-          <stop offset=".6" stop-color="#8a78c8" stop-opacity=".12"/>
-          <stop offset="1" stop-color="#8a78c8" stop-opacity="0"/>
+          <stop offset="0" class="aura-stop" stop-opacity=".5"/>
+          <stop offset=".55" class="aura-stop" stop-opacity=".12"/>
+          <stop offset="1" class="aura-stop" stop-opacity="0"/>
         </radialGradient>
+        <linearGradient id="hkGold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fbe6a8"/><stop offset=".35" stop-color="#d4a548"/>
+          <stop offset=".6" stop-color="#f3d88e"/><stop offset="1" stop-color="#8f6427"/>
+        </linearGradient>
+        <radialGradient id="hkLens" cx=".35" cy=".3" r=".8">
+          <stop offset="0" stop-color="#2a2534"/><stop offset="1" stop-color="#121016"/>
+        </radialGradient>
+        <radialGradient id="hkWhite" cx=".38" cy=".3" r=".8">
+          <stop offset="0" stop-color="#fffbf2"/><stop offset=".7" stop-color="#f1e6cf"/><stop offset="1" stop-color="#cdbb98"/>
+        </radialGradient>
+        <radialGradient id="hkIris" cx=".4" cy=".35" r=".7">
+          <stop offset="0" stop-color="#7a64b0"/><stop offset=".55" stop-color="#3b2d58"/><stop offset="1" stop-color="#17121f"/>
+        </radialGradient>
+        <radialGradient id="hkCheekG"><stop offset="0" stop-color="#ff8f84" stop-opacity=".85"/><stop offset="1" stop-color="#ff8f84" stop-opacity="0"/></radialGradient>
+        <radialGradient id="hkMouthG" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#5a2c3a"/><stop offset="1" stop-color="#2a1520"/></radialGradient>
+        <clipPath id="hkEyeClip"><ellipse rx="22" ry="28"/></clipPath>
       </defs>
-      <circle class="hk-glow" cx="200" cy="200" r="200" fill="url(#hkGlow)"/>
-      <g class="hk-head">
-        <g class="hk-zzz"><text x="300" y="96">z</text><text x="326" y="70">z</text><text x="348" y="46">Z</text></g>
-        <path class="hk-brow hk-brow-l" d="M88 112 Q128 88 170 106"/>
-        <path class="hk-brow hk-brow-r" d="M230 106 Q272 88 312 112"/>
+      <circle class="hk-glow" cx="200" cy="190" r="190" fill="url(#hkGlow)"/>
+      <circle class="hk-ring" cx="200" cy="190" r="168"/>
+      <g class="hk-breathe"><g class="hk-bob"><g class="hk-head">
+        <g class="hk-zzz"><text x="308" y="92">z</text><text x="332" y="66">z</text><text x="354" y="40">Z</text></g>
+        <g class="hk-spark"><g transform="translate(326 58) scale(2.2)"><path d="M0-10 L2.5-2.5 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z"/></g><g transform="translate(362 96) scale(2)"><path d="M0-7 L1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z"/></g><g transform="translate(300 96) scale(1.9)"><path d="M0-5 L1.2-1.2 5 0 1.2 1.2 0 5-1.2 1.2-5 0-1.2-1.2Z"/></g></g>
+        <ellipse class="hk-cheek" cx="92" cy="250" rx="30" ry="16" fill="url(#hkCheekG)"/>
+        <ellipse class="hk-cheek" cx="308" cy="250" rx="30" ry="16" fill="url(#hkCheekG)"/>
+        <g class="hk-lenses"><circle cx="130" cy="172" r="58" fill="url(#hkLens)"/><circle cx="270" cy="172" r="58" fill="url(#hkLens)"/></g>
         <g class="hk-eye" transform="translate(130 172)">
           <g class="hk-gaze">
-            <g class="hk-open"><ellipse rx="17" ry="23"/><circle class="hk-shine" cx="-5" cy="-9" r="5"/></g>
+            <g class="hk-open">
+              <ellipse class="hk-white" rx="22" ry="28" fill="url(#hkWhite)"/>
+              <g clip-path="url(#hkEyeClip)">
+                <g class="hk-pupil"><circle r="13" fill="url(#hkIris)"/><circle r="6.5" fill="#0d0a12"/>
+                  <circle class="hk-shine" cx="-5" cy="-6" r="4.2"/><circle class="hk-shine2" cx="4.5" cy="4.5" r="1.9"/></g>
+                <path class="hk-lid" d="M-30-62 H30 V-30 Q0-20-30-30Z"/>
+              </g>
+            </g>
             <path class="hk-arc hk-happy" d="M-19 7 Q0 -15 19 7"/>
             <path class="hk-arc hk-closed" d="M-19 -3 Q0 13 19 -3"/>
           </g>
         </g>
         <g class="hk-eye" transform="translate(270 172)">
           <g class="hk-gaze">
-            <g class="hk-open"><ellipse rx="17" ry="23"/><circle class="hk-shine" cx="-5" cy="-9" r="5"/></g>
+            <g class="hk-open">
+              <ellipse class="hk-white" rx="22" ry="28" fill="url(#hkWhite)"/>
+              <g clip-path="url(#hkEyeClip)">
+                <g class="hk-pupil"><circle r="13" fill="url(#hkIris)"/><circle r="6.5" fill="#0d0a12"/>
+                  <circle class="hk-shine" cx="-5" cy="-6" r="4.2"/><circle class="hk-shine2" cx="4.5" cy="4.5" r="1.9"/></g>
+                <path class="hk-lid" d="M-30-62 H30 V-30 Q0-20-30-30Z"/>
+              </g>
+            </g>
             <path class="hk-arc hk-happy" d="M-19 7 Q0 -15 19 7"/>
             <path class="hk-arc hk-closed" d="M-19 -3 Q0 13 19 -3"/>
           </g>
         </g>
         <g class="hk-glasses">
           <circle cx="130" cy="172" r="58"/><circle cx="270" cy="172" r="58"/>
-          <path d="M188 166 Q200 154 212 166"/><path d="M72 164 L50 154"/><path d="M328 164 L350 154"/>
+          <path d="M188 166 Q200 152 212 166"/><path d="M72 164 L44 152"/><path d="M328 164 L356 152"/>
         </g>
-        <ellipse class="hk-cheek" cx="84" cy="246" rx="24" ry="13"/>
-        <ellipse class="hk-cheek" cx="316" cy="246" rx="24" ry="13"/>
-        <ellipse class="hk-nose" cx="200" cy="228" rx="15" ry="12"/>
-        <ellipse class="hk-mouth" cx="200" cy="276" rx="25" ry="18"/>
-        <path class="hk-stache" d="M200 250 C184 236 148 238 128 258 C150 266 178 268 200 259 C222 268 250 266 272 258 C252 238 216 236 200 250Z"/>
-      </g>
+        <g class="hk-glint"><circle cx="130" cy="172" r="53"/><circle cx="270" cy="172" r="53"/>
+          <path d="M92 146 A46 46 0 0 1 116 124"/><path d="M232 146 A46 46 0 0 1 256 124"/></g>
+        <path class="hk-sweat" d="M350 96 C350 96 339 111 339 119 A11 11 0 0 0 361 119 C361 111 350 96 350 96Z"/>
+        <g class="hk-mouth"><ellipse cx="200" cy="297" rx="21" ry="19" fill="url(#hkMouthG)"/><ellipse class="hk-tongue" cx="200" cy="309" rx="11" ry="6"/></g>
+        <image class="hk-stache" href="face/stache.webp" x="85" y="218" width="230" height="88"/>
+        <image class="hk-nose" href="face/nose.webp" x="171" y="206" width="58" height="56"/>
+        <image class="hk-brow hk-brow-l" href="face/brow-l.webp" x="64" y="52" width="128" height="86"/>
+        <image class="hk-brow hk-brow-r" href="face/brow-r.webp" x="208" y="52" width="128" height="88"/>
+      </g></g></g>
     </svg>
   </main>
 
-  <p id="mode" class="mode" aria-live="polite"></p>
+  <p id="mode" class="mode" aria-live="polite"><span class="mode-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mode-text"></span></p>
   <p id="status" class="status" role="status"></p>
 
   <button id="tap" class="tap" type="button">
+    <span class="tap-title">つくば博士</span>
     <span class="tap-main">会話をはじめる</span>
     <span id="tapSub" class="tap-sub">マイクとインカメラを使います</span>
   </button>
 
   <video id="camera" class="camera" playsinline muted></video>
   <section id="log" class="log" aria-live="polite"></section>
-  <script type="module" src="app.js?v=20261130063722"></script>
+  <script type="module" src="app.js?v=20261201004527"></script>
 </body>
 </html>

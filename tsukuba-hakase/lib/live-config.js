@@ -1,6 +1,6 @@
 // Live API への接続設定と、会話を始めるときの返事を作る。
 // PCのサーバー(server.js)と、スマホだけで動かすとき(public/local-backend.js)の両方で使う。
-import { PERSONA, VOICE, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261130063722';
+import { PERSONA, VOICE, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261201004527';
 
 export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
 

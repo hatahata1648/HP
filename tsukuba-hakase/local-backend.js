@@ -1,12 +1,12 @@
 // スマホだけで動かすときの「サーバーの代わり」。server.js と同じ /api/... を、スマホの中で処理する。
 // - 記憶と会話の記録はこのスマホの IndexedDB に保存する(memory/ のコードをそのまま使う)
 // - Live API には、設定画面で入れた本人のAPIキーで直接つなぐ(キーはこのスマホの中にだけある)
-import { GoogleGenAI } from './vendor/genai.js?v=20261130063722';
-import { MemoryStore } from './lib/memory/store.js?v=20261130063722';
-import { idbBackend } from './lib/memory/idb-backend.js?v=20261130063722';
-import { createMemoryCore } from './lib/memory/core.js?v=20261130063722';
-import { createSession } from './lib/live-config.js?v=20261130063722';
-import { getSettings } from './settings.js?v=20261130063722';
+import { GoogleGenAI } from './vendor/genai.js?v=20261201004527';
+import { MemoryStore } from './lib/memory/store.js?v=20261201004527';
+import { idbBackend } from './lib/memory/idb-backend.js?v=20261201004527';
+import { createMemoryCore } from './lib/memory/core.js?v=20261201004527';
+import { createSession } from './lib/live-config.js?v=20261201004527';
+import { getSettings } from './settings.js?v=20261201004527';
 
 let ready = null, keyChecked = null;
 

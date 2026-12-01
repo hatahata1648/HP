@@ -9,9 +9,9 @@
 // URLで調整できること:  ?debug=1 文字起こしを表示(画面の2秒長押しでも切り替え) / ?idle=60 何秒黙ったら待機に戻るか
 //                       ?wake=0.04 待機中に起きる声の大きさ / ?camera=0 カメラを使わない / ?mirror=1 視線の左右を逆にする
 //                       ?sound=0 起きる・眠るときの効果音を鳴らさない
-import { GoogleGenAI } from './vendor/genai.js?v=20261130063722';
-import { apiFetch, standalone } from './api.js?v=20261130063722';
-import { getSettings } from './settings.js?v=20261130063722';
+import { GoogleGenAI } from './vendor/genai.js?v=20261201004527';
+import { apiFetch, standalone } from './api.js?v=20261201004527';
+import { getSettings } from './settings.js?v=20261201004527';
 
 const params = new URLSearchParams(location.search);
 let DEBUG = params.has('debug');
@@ -23,12 +23,14 @@ const PRE_ROLL_CHUNKS = 15;        // 起きる直前1.5秒の声も博士に聞
 const USE_CAMERA = params.get('camera') !== '0';
 const MIRROR = params.get('mirror') === '1';
 const SOUND = params.get('sound') !== '0';
+// ?demo=listening などで、その表情と表示のまま止める(見た目の確認用。会話はしない)
+const DEMO = params.get('demo');
 const MAX_RECONNECTS = 3;
 const FAREWELL = /(さようなら|さよなら|またね|また今度|バイバイ|ばいばい|おやすみ|じゃあね|失礼します|行ってきます)|(おわる|おわり|終わる|終わり|終了|おしまい|終わりにしよう|おわりにしよう)[。!！、\s]*$/;
 const SLEEP_HINT = '話しかけると博士が起きます';
 
 const $ = (id) => document.getElementById(id);
-const modeEl = $('mode');
+const modeEl = $('mode'), modeTextEl = modeEl.querySelector('.mode-text');
 const MODE_TEXT = { waking: 'おきています…', ready: 'はなしかけてね', listening: 'きいているよ', thinking: 'かんがえ中', speaking: 'はなしているよ' };
 const statusEl = $('status'), logEl = $('log'), tapEl = $('tap'), faceEl = $('hakase');
 if (DEBUG) document.body.classList.add('debug');
@@ -43,7 +45,7 @@ let lastActivity = 0, farewellAt = 0;
 let micCtx = null, outCtx = null, outGain = null, analyser = null, camVideo = null, micStream = null;
 const playing = new Set();
 let nextPlayTime = 0;
-let preRoll = [], loudChunks = 0, lastLoudAt = 0;
+let preRoll = [], loudChunks = 0, lastLoudAt = 0, micLevel = 0;
 let awaitingReply = false; // 相手が話したあと、博士の声がまだ来ていない(考え中)
 let wakeLock = null;
 // 顔: face = 最新の見え方 { present, status, personId }。faceArmed: 一度いなくなるまで顔では起きない
@@ -123,6 +125,7 @@ function flashMood(mood, ms = 2600) { flash = { mood, until: Date.now() + ms }; 
 
 function currentMood() {
   const now = Date.now();
+  if (DEMO) return DEMO === 'speaking' ? 'neutral' : DEMO;
   if (flash && flash.until > now) return flash.mood;
   if (trouble && (!trouble.until || trouble.until > now)) return 'trouble';
   if (trouble?.until && trouble.until <= now) clearTrouble();
@@ -179,14 +182,21 @@ function animate() {
     for (const v of buf) sq += ((v - 128) / 128) ** 2;
     level = Math.min(1, Math.sqrt(sq / buf.length) * 6);
   }
+  if (DEMO === 'speaking') level = Math.max(0, Math.sin(now / 90) * 0.5 + Math.sin(now / 37) * 0.3 + 0.2);
   mouthLevel += (level - mouthLevel) * (level > mouthLevel ? 0.6 : 0.3);
   faceEl.style.setProperty('--m', mouthLevel.toFixed(3));
   const mood = currentMood();
   if (faceEl.dataset.mood !== mood) faceEl.dataset.mood = mood;
-  // 今なにをしているかを、顔の下に短い言葉でも出す
-  const mode = state === 'connecting' ? 'waking' : state !== 'talking' || mood === 'trouble' ? ''
+  // 今なにをしているかを、顔の下に短い言葉と動く印でも出す
+  const mode = DEMO ? ({ neutral: 'ready', waking: 'waking', listening: 'listening', thinking: 'thinking', speaking: 'speaking' }[DEMO] || '')
+    : state === 'connecting' ? 'waking' : state !== 'talking' || mood === 'trouble' ? ''
     : playing.size ? 'speaking' : mood === 'listening' || mood === 'thinking' ? mood : 'ready';
-  if (modeEl.dataset.mode !== mode) { modeEl.dataset.mode = mode; modeEl.textContent = MODE_TEXT[mode] || ''; }
+  if (modeEl.dataset.mode !== mode) { modeEl.dataset.mode = mode; if (MODE_TEXT[mode]) modeTextEl.textContent = MODE_TEXT[mode]; }
+  // 声の大きさ(博士が話しているときは博士の声、聞いているときは相手の声)で、輪と札の印を動かす
+  if (DEMO === 'listening') micLevel = Math.max(micLevel, Math.abs(Math.sin(now / 160)) * 0.8);
+  micLevel *= 0.9;
+  const lv = mode === 'speaking' ? mouthLevel : mode === 'listening' ? micLevel : 0;
+  document.body.style.setProperty('--lv', lv.toFixed(3));
   updateGaze(now);
   requestAnimationFrame(animate);
 }
@@ -257,6 +267,7 @@ function onMicChunk({ pcm, rms }) {
   const loud = rms > WAKE_RMS;
   loudChunks = loud ? loudChunks + 1 : 0;
   if (loud) lastLoudAt = Date.now();
+  micLevel = Math.max(micLevel, Math.min(1, rms * 7));
   if (state === 'talking') {
     if (loud && !playing.size) awaitingReply = true;
     sendAudio(pcm); // 会話が続いているかは、物音ではなく文字起こし(実際の発話)で判断する
@@ -303,7 +314,7 @@ async function unlock() {
     }
     micStream = stream;
     micCtx = new AudioContext();
-    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261130063722');
+    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261201004527');
     const node = new AudioWorkletNode(micCtx, 'mic-processor');
     node.port.onmessage = (e) => onMicChunk(e.data);
     micCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
@@ -354,7 +365,7 @@ async function startCamera(stream) {
   camVideo.srcObject = new MediaStream(stream.getVideoTracks());
   await camVideo.play().catch(() => {});
   try {
-    const { startFaceWatch } = await import('./face.js?v=20261130063722');
+    const { startFaceWatch } = await import('./face.js?v=20261201004527');
     faceWatch = await startFaceWatch(camVideo, { onFace, onBox: (b) => { faceBox = b; } });
     log('顔の見張りを始めました');
   } catch (err) {
@@ -656,9 +667,9 @@ addEventListener('pagehide', () => {
 // スマホだけ版で、まだAPIキーが入っていなければ、公開ページに入れてあるキーを使う(合言葉なし)。
 // キーが入っていない版(Androidアプリなど)では、設定画面へ案内する
 let keyReady = !standalone || Boolean(getSettings().apiKey);
-const keyLoading = keyReady ? Promise.resolve() : import('./lock.js?v=20261130063722').then(({ openPublicKey }) => openPublicKey()).then(async (apiKey) => {
+const keyLoading = keyReady ? Promise.resolve() : import('./lock.js?v=20261201004527').then(({ openPublicKey }) => openPublicKey()).then(async (apiKey) => {
   if (!apiKey) return;
-  const { saveSettings } = await import('./settings.js?v=20261130063722');
+  const { saveSettings } = await import('./settings.js?v=20261201004527');
   saveSettings({ apiKey });
   keyReady = true;
 }).catch(() => {});
@@ -669,6 +680,7 @@ tapEl.addEventListener('click', async () => {
 });
 setState('off');
 faceEl.dataset.mood = 'sleepy';
+if (DEMO) { tapEl.hidden = true; statusEl.textContent = ''; }
 animate();
 scheduleBlink();
 flushPending();
