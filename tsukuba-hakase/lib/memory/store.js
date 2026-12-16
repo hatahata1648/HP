@@ -30,7 +30,7 @@ export class MemoryStore {
 
   async init() {
     if (typeof this.backend === 'string') {
-      const { fsBackend } = await import('./fs-backend.js?v=20261216112506');
+      const { fsBackend } = await import('./fs-backend.js?v=20261216113622');
       this.root = this.backend;
       this.backend = await fsBackend(this.backend);
     }
