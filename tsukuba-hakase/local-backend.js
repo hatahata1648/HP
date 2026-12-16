@@ -1,12 +1,12 @@
 // スマホだけで動かすときの「サーバーの代わり」。server.js と同じ /api/... を、スマホの中で処理する。
 // - 記憶と会話の記録はこのスマホの IndexedDB に保存する(memory/ のコードをそのまま使う)
 // - Live API には、設定画面で入れた本人のAPIキーで直接つなぐ(キーはこのスマホの中にだけある)
-import { GoogleGenAI } from './vendor/genai.js?v=20261216034104';
-import { MemoryStore } from './lib/memory/store.js?v=20261216034104';
-import { idbBackend } from './lib/memory/idb-backend.js?v=20261216034104';
-import { createMemoryCore } from './lib/memory/core.js?v=20261216034104';
-import { createSession } from './lib/live-config.js?v=20261216034104';
-import { getSettings } from './settings.js?v=20261216034104';
+import { GoogleGenAI } from './vendor/genai.js?v=20261216041907';
+import { MemoryStore } from './lib/memory/store.js?v=20261216041907';
+import { idbBackend } from './lib/memory/idb-backend.js?v=20261216041907';
+import { createMemoryCore } from './lib/memory/core.js?v=20261216041907';
+import { createSession } from './lib/live-config.js?v=20261216041907';
+import { getSettings, voiceFor } from './settings.js?v=20261216041907';
 
 let ready = null, keyChecked = null;
 
@@ -40,11 +40,11 @@ function errorKind(err) {
 export async function localApi(method, pathname, params, body) {
   try {
     const { settings, ai, memory } = await init();
-    if (pathname === '/api/health') return { status: 200, body: { ok: true, model: settings.liveModel, voice: settings.voice, standalone: true } };
+    if (pathname === '/api/health') return { status: 200, body: { ok: true, model: settings.liveModel, voice: voiceFor(settings), standalone: true } };
     if (pathname === '/api/session' && method === 'POST') {
       await checkKey(ai, settings);
       return { status: 200, body: await createSession(memory, body, {
-        model: settings.liveModel, voice: settings.voice, timeZone: settings.timeZone,
+        model: settings.liveModel, voice: voiceFor({ ...settings, look: body?.look || settings.look }), timeZone: settings.timeZone,
         makeToken: async () => settings.apiKey,
       }) };
     }

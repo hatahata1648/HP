@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>つくば博士の記録</title>
+  <title>たとまるの記録</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <style>
     :root { color-scheme: dark;
@@ -54,7 +54,7 @@
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261216034104' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261216041907' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -62,7 +62,7 @@
   </script>
 </head>
 <body>
-  <nav class="admintabs" aria-label="管理"><a href="knowledge.html">博士の知識</a><a href="records.html" aria-current="page">会話の記録</a><a href="settings.html">設定</a><a href="./">博士に戻る</a></nav>
+  <nav class="admintabs" aria-label="管理"><a href="knowledge.html">たとまるの知識</a><a href="records.html" aria-current="page">会話の記録</a><a href="settings.html">設定</a><a href="./">たとまるに戻る</a></nav>
   <style>
     .admintabs { display: flex; gap: 6px; max-width: 900px; margin: 0 auto 16px; padding: 4px; border-radius: 14px; background: rgba(127,127,140,.14); overflow-x: auto; scrollbar-width: none; }
     .admintabs a { flex: 1 0 auto; text-align: center; padding: 10px 8px; border-radius: 10px; color: inherit; text-decoration: none; font-size: 14px; white-space: nowrap; min-height: 44px; display: flex; align-items: center; justify-content: center; }
@@ -72,11 +72,11 @@
   <header>
     <img src="icon.svg" alt="">
     <div class="grow">
-      <h1>つくば博士の記録</h1>
-      <p id="where">博士が覚えている人と、会話の記録・要約です。このPCからだけ見られます。</p>
+      <h1>たとまるの記録</h1>
+      <p id="where">たとまるが覚えている人と、会話の記録・要約です。このPCからだけ見られます。</p>
     </div>
     <div class="row">
-      <button id="back" type="button" hidden>博士に戻る</button>
+      <button id="back" type="button" hidden>たとまるに戻る</button>
       <button id="export" type="button" hidden>書き出す</button>
       <button id="import" type="button" hidden>読み込む</button>
       <input id="importFile" type="file" accept="application/json,.json" hidden>
@@ -91,9 +91,9 @@
     <section class="detail" id="detail"></section>
   </main>
   <script type="module">
-    import { apiFetch, standalone } from './api.js?v=20261216034104';
-    import { saveBackup } from './backup.js?v=20261216034104';
-    import { requireUnlock } from './lock.js?v=20261216034104';
+    import { apiFetch, standalone } from './api.js?v=20261216041907';
+    import { saveBackup } from './backup.js?v=20261216041907';
+    import { requireUnlock } from './lock.js?v=20261216041907';
     await requireUnlock(); // 合言葉が合うまで記録は読み込まない
   {
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -118,7 +118,7 @@
       const s = await api(`/api/memory/sessions/${encodeURIComponent(el.dataset.id)}`);
       const who = s.personName || '相手';
       const extra = s.summary ? `<p class="note">話題: ${esc((s.summary.topics || []).join('、') || 'なし')} / 次回の続き: ${esc((s.summary.openThreads || []).join('、') || 'なし')}</p>` : '';
-      box.innerHTML = extra + (s.transcript.map((t) => `<p><span class="${t.speaker === 'hakase' ? 'h' : 'u'}">${t.speaker === 'hakase' ? '博士' : esc(who)}</span>${esc(t.text)}</p>`).join('') || '<p class="note">発言の記録はありません</p>');
+      box.innerHTML = extra + (s.transcript.map((t) => `<p><span class="${t.speaker === 'hakase' ? 'h' : 'u'}">${t.speaker === 'hakase' ? 'たとまる' : esc(who)}</span>${esc(t.text)}</p>`).join('') || '<p class="note">発言の記録はありません</p>');
       box.dataset.loaded = '1';
     }
 
@@ -136,7 +136,7 @@
         const all = await api('/api/memory/sessions');
         const sessions = all.filter((s) => s.turns > 0); // 物音で起きただけの、だれも話さなかった会話は出さない
         const hidden = all.length - sessions.length;
-        detail.innerHTML = `<h2>会話の記録</h2><div class="sessions">${sessions.map(sessionHtml).join('') || '<p class="empty">まだ会話の記録はありません。スマホで博士に話しかけてみてください。</p>'}</div>`
+        detail.innerHTML = `<h2>会話の記録</h2><div class="sessions">${sessions.map(sessionHtml).join('') || '<p class="empty">まだ会話の記録はありません。スマホでたとまるに話しかけてみてください。</p>'}</div>`
           + (hidden ? `<p class="note">だれも話さずに終わった会話 ${hidden}件は省いています。</p>` : '');
         return;
       }
@@ -204,7 +204,7 @@
     function alertBox(err) { document.getElementById('detail').insertAdjacentHTML('afterbegin', `<p class="empty" style="color:var(--warn)">${esc(err.message || err)}</p>`); }
     // スマホだけ版: 記録はこのスマホの中にある。機種変更などに備えて書き出し・読み込みができる
     if (standalone) {
-      document.getElementById('where').textContent = '博士が覚えている人と、会話の記録・要約です。記録はこのスマホの中にだけあります。';
+      document.getElementById('where').textContent = 'たとまるが覚えている人と、会話の記録・要約です。記録はこのスマホの中にだけあります。';
       for (const id of ['export', 'import']) document.getElementById(id).hidden = false;
       document.getElementById('back').onclick = () => { location.href = './'; };
       document.getElementById('export').onclick = async () => {

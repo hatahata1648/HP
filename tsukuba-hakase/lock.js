@@ -63,7 +63,7 @@ export async function requireUnlock() {
       <input id="lockpass" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false">
       <p class="msg" role="status"></p>
       <button type="submit">開く</button>
-      <a href="./">博士に戻る</a>
+      <a href="./">たとまるに戻る</a>
     </form>`;
   document.body.append(box);
   const input = box.querySelector('input'), msg = box.querySelector('.msg');
@@ -75,7 +75,7 @@ export async function requireUnlock() {
       if (await derive(input.value) !== HASH) { msg.textContent = '合言葉がちがいます'; input.select(); return; }
       try { sessionStorage.setItem(KEY, HASH); } catch {}
       // まだAPIキーが入っていないスマホなら、最初から用意してあるキーを入れる
-      const { getSettings, saveSettings } = await import('./settings.js?v=20261216034104');
+      const { getSettings, saveSettings } = await import('./settings.js?v=20261216041907');
       if (!getSettings().apiKey) {
         const apiKey = await openKeyBox(input.value);
         if (apiKey) saveSettings({ apiKey });

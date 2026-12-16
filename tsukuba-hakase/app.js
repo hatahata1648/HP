@@ -9,10 +9,10 @@
 // URLで調整できること:  ?debug=1 文字起こしを表示(画面の2秒長押しでも切り替え) / ?idle=60 何秒黙ったら待機に戻るか
 //                       ?wake=0.04 待機中に起きる声の大きさ / ?camera=0 カメラを使わない / ?mirror=1 視線の左右を逆にする
 //                       ?sound=0 起きる・眠るときの効果音を鳴らさない
-import { GoogleGenAI } from './vendor/genai.js?v=20261216034104';
-import { apiFetch, standalone } from './api.js?v=20261216034104';
-import { getSettings } from './settings.js?v=20261216034104';
-import { createTatomaru } from './tatomaru.js?v=20261216034104';
+import { GoogleGenAI } from './vendor/genai.js?v=20261216041907';
+import { apiFetch, standalone } from './api.js?v=20261216041907';
+import { getSettings } from './settings.js?v=20261216041907';
+import { createTatomaru } from './tatomaru.js?v=20261216041907';
 
 const params = new URLSearchParams(location.search);
 let DEBUG = params.has('debug');
@@ -28,7 +28,7 @@ const SOUND = params.get('sound') !== '0';
 const DEMO = params.get('demo');
 const MAX_RECONNECTS = 3;
 const FAREWELL = /(さようなら|さよなら|またね|また今度|バイバイ|ばいばい|おやすみ|じゃあね|失礼します|行ってきます)|(おわる|おわり|終わる|終わり|終了|おしまい|終わりにしよう|おわりにしよう)[。!！、\s]*$/;
-const SLEEP_HINT = '話しかけると博士が起きます';
+
 
 const $ = (id) => document.getElementById(id);
 const modeEl = $('mode'), modeTextEl = modeEl.querySelector('.mode-text');
@@ -40,6 +40,11 @@ const LOOK = params.get('look') || getSettings().look || 'tatomaru';
 document.body.dataset.look = LOOK;
 if (LOOK === 'tatomaru') document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#d4e2f2');
 const tatomaru = LOOK === 'tatomaru' ? createTatomaru($('tatomaru')) : null;
+const NAME = LOOK === 'hakase' ? 'つくば博士' : 'たとまる';
+const SHORT_NAME = LOOK === 'hakase' ? '博士' : 'たとまる';
+const SLEEP_HINT = `話しかけると${SHORT_NAME}が起きます`;
+document.title = NAME;
+document.querySelector('.tap-title').textContent = NAME;
 if (standalone) document.body.classList.add('standalone');
 
 // 'off' → 'idle' ⇄ 'connecting' → 'talking' → 'closing' → 'idle'
@@ -110,7 +115,7 @@ function addText(speaker, text) {
   }
   current.text += text;
   if (current.el) {
-    current.el.textContent = `${speaker === 'hakase' ? '博士' : '相手'}: ${current.text}`;
+    current.el.textContent = `${speaker === 'hakase' ? SHORT_NAME : '相手'}: ${current.text}`;
     current.el.scrollIntoView({ block: 'end' });
   }
 }
@@ -321,7 +326,7 @@ async function unlock() {
     }
     micStream = stream;
     micCtx = new AudioContext();
-    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261216034104');
+    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261216041907');
     const node = new AudioWorkletNode(micCtx, 'mic-processor');
     node.port.onmessage = (e) => onMicChunk(e.data);
     micCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
@@ -372,7 +377,7 @@ async function startCamera(stream) {
   camVideo.srcObject = new MediaStream(stream.getVideoTracks());
   await camVideo.play().catch(() => {});
   try {
-    const { startFaceWatch } = await import('./face.js?v=20261216034104');
+    const { startFaceWatch } = await import('./face.js?v=20261216041907');
     faceWatch = await startFaceWatch(camVideo, { onFace, onBox: (b) => { faceBox = b; } });
     log('顔の見張りを始めました');
   } catch (err) {
@@ -500,7 +505,7 @@ async function startConversation(reason) {
     const known = reason === 'face' && (face.status === 'match' || face.status === 'maybe') && face.personId;
     sessionPerson = known ? { personId: face.personId, faceStatus: face.status } : null;
     personKnown = sessionPerson?.faceStatus === 'match';
-    const s = await postJson('/api/session', sessionPerson || {});
+    const s = await postJson('/api/session', { ...sessionPerson, look: LOOK });
     sessionId = s.sessionId;
     resumeHandle = null;
     reconnects = 0;
@@ -546,7 +551,7 @@ async function reconnect() {
     try { session?.close(); } catch {}
     stopPlayback();
     finishTurn();
-    await connect(await postJson('/api/session', { ...sessionPerson, sessionId, resumeHandle }));
+    await connect(await postJson('/api/session', { ...sessionPerson, sessionId, resumeHandle, look: LOOK }));
     setState('talking');
     log('つなぎ直しました');
   } catch (err) {
@@ -674,9 +679,9 @@ addEventListener('pagehide', () => {
 // スマホだけ版で、まだAPIキーが入っていなければ、公開ページに入れてあるキーを使う(合言葉なし)。
 // キーが入っていない版(Androidアプリなど)では、設定画面へ案内する
 let keyReady = !standalone || Boolean(getSettings().apiKey);
-const keyLoading = keyReady ? Promise.resolve() : import('./lock.js?v=20261216034104').then(({ openPublicKey }) => openPublicKey()).then(async (apiKey) => {
+const keyLoading = keyReady ? Promise.resolve() : import('./lock.js?v=20261216041907').then(({ openPublicKey }) => openPublicKey()).then(async (apiKey) => {
   if (!apiKey) return;
-  const { saveSettings } = await import('./settings.js?v=20261216034104');
+  const { saveSettings } = await import('./settings.js?v=20261216041907');
   saveSettings({ apiKey });
   keyReady = true;
 }).catch(() => {});

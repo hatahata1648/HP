@@ -229,12 +229,11 @@ body[data-look="tatomaru"] .tatomaru { display: block; position: fixed; inset: 0
   --fade-y: linear-gradient(transparent, #000 10%, #000 94%, transparent);
   -webkit-mask-image: var(--fade-x), var(--fade-y); -webkit-mask-composite: source-in;
   mask-image: var(--fade-x), var(--fade-y); mask-composite: intersect; }
-.tt-clip { opacity: 0; transition: opacity .35s ease; }
+.tt-clip { opacity: 0; transition: opacity .15s linear; }
 .tt-clip.on { opacity: 1; }
-/* 立ち姿で止まっているあいだは、足もとを支点にゆっくり呼吸する */
-.tt-rest { transform-origin: 50% 92%; }
-.tatomaru[data-clip="rest"] .tt-rest { animation: tt-breathe 3.8s ease-in-out infinite; }
-@keyframes tt-breathe { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.012, .992); } }
+/* 動画も立ち姿の絵も、いつも足もとを支点にゆっくり呼吸する(止まっているときだけ動かすと、切りかえで絵がずれるため) */
+.tt-body { position: absolute; inset: 0; transform-origin: 50% 92%; animation: tt-breathe 3.8s ease-in-out infinite; }
+@keyframes tt-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.01, .993); } }
 /* 表情ごとに、うしろの光の色を変える(聞いている=緑、考え中=金、うれしい=だいだい、困った=灰青) */
 .tatomaru[data-mood="sleepy"] { --aura: #9db4e8; }
 .tatomaru[data-mood="listening"] { --aura: #6fd3ae; }

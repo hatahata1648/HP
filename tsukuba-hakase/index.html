@@ -7,16 +7,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="manifest.webmanifest?v=20261216034104">
+  <link rel="manifest" href="manifest.webmanifest?v=20261216041907">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <title>つくば博士</title>
+  <title>たとまる</title>
   <link rel="preload" href="face/sky.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=20261216034104">
+  <link rel="stylesheet" href="style.css?v=20261216041907">
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261216034104' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261216041907' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -105,23 +105,23 @@
   </main>
 
   <!-- たとまる(3Dのキャラクター)。どの場面でどの動画を流すかは tatomaru/clips.json で決める(動画は tatomaru.js が足す)。
-       動画のない場面は立ち姿(rest.webp)で止めて、ゆっくり呼吸させる。設定の「会話画面の見た目」で博士の顔と切り替え。 -->
-  <div id="tatomaru" class="tatomaru" data-clip="wave" aria-hidden="true">
+       動画は場面が変わると立ち姿まで戻ってから入れかわる(つなぎ目を出さない)。設定の「会話画面の見た目」で博士の顔と切り替え。 -->
+  <div id="tatomaru" class="tatomaru" data-clip="rest" aria-hidden="true">
     <div class="tt-glow"></div>
-    <img class="tt-rest" src="tatomaru/rest.webp" alt="">
+    <div class="tt-body"><img class="tt-rest" src="tatomaru/rest.webp" alt=""></div>
   </div>
 
   <p id="mode" class="mode" aria-live="polite"><span class="mode-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mode-text"></span></p>
   <p id="status" class="status" role="status"></p>
 
   <button id="tap" class="tap" type="button">
-    <span class="tap-title">つくば博士</span>
+    <span class="tap-title">たとまる</span>
     <span class="tap-main">会話をはじめる</span>
     <span id="tapSub" class="tap-sub">マイクとインカメラを使います</span>
   </button>
 
   <video id="camera" class="camera" playsinline muted></video>
   <section id="log" class="log" aria-live="polite"></section>
-  <script type="module" src="app.js?v=20261216034104"></script>
+  <script type="module" src="app.js?v=20261216041907"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17151c">
-  <title>つくば博士の設定</title>
+  <title>たとまるの設定</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <style>
     :root { color-scheme: dark; --bg: #17151c; --panel: #211e28; --ink: #f4ecdc; --sub: #a39cae; --line: #34303c; --shiho: #a796e0; --gold: #d9b45a; --warn: #f2b8b5; }
@@ -33,7 +33,7 @@
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261216034104' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261216041907' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -42,7 +42,7 @@
 </head>
 <body>
   <main>
-  <nav class="admintabs" aria-label="管理"><a href="knowledge.html">博士の知識</a><a href="records.html">会話の記録</a><a href="settings.html" aria-current="page">設定</a><a href="./">博士に戻る</a></nav>
+  <nav class="admintabs" aria-label="管理"><a href="knowledge.html">たとまるの知識</a><a href="records.html">会話の記録</a><a href="settings.html" aria-current="page">設定</a><a href="./">たとまるに戻る</a></nav>
   <style>
     .admintabs { display: flex; gap: 6px; max-width: 900px; margin: 0 auto 16px; padding: 4px; border-radius: 14px; background: rgba(127,127,140,.14); overflow-x: auto; scrollbar-width: none; }
     .admintabs a { flex: 1 0 auto; text-align: center; padding: 10px 8px; border-radius: 10px; color: inherit; text-decoration: none; font-size: 14px; white-space: nowrap; min-height: 44px; display: flex; align-items: center; justify-content: center; }
@@ -51,7 +51,7 @@
   </style>
     <header>
       <img src="icon.svg" alt="">
-      <div><h1>つくば博士の設定</h1><p class="note">ここで入れたものは、このスマホの中にだけ保存されます。</p></div>
+      <div><h1>たとまるの設定</h1><p class="note">ここで入れたものは、このスマホの中にだけ保存されます。</p></div>
     </header>
 
     <form id="form" class="panel">
@@ -67,28 +67,37 @@
       </div>
       <p class="note">キーはこのスマホから Google に直接送るだけで、ほかのどこにも送りません。このスマホを人に貸すときは気をつけてください。</p>
 
-      <label for="voice">博士の声</label>
-      <select id="voice"></select>
-
-      <label for="look">会話画面の見た目</label>
+      <label for="look">会話画面の見た目(名前と人柄も変わります)</label>
       <select id="look"></select>
 
+      <label for="voice" id="voiceLabel">声</label>
+      <select id="voice"></select>
+
       <p id="msg" role="status"></p>
-      <button class="primary" type="submit">保存して博士に会う</button>
+      <button class="primary" type="submit">保存してたとまるに会う</button>
     </form>
 
   </main>
   <script type="module">
-    import { getSettings, saveSettings, VOICES, LOOKS } from './settings.js?v=20261216034104';
-    import { requireUnlock } from './lock.js?v=20261216034104';
+    import { getSettings, saveSettings, VOICES, CUTE_VOICES, LOOKS } from './settings.js?v=20261216041907';
+    import { requireUnlock } from './lock.js?v=20261216041907';
     await requireUnlock(); // 合言葉が合うまで、保存してあるAPIキーを画面に出さない
     const $ = (id) => document.getElementById(id);
     const s = getSettings();
     $('apiKey').value = s.apiKey;
-    $('voice').innerHTML = VOICES.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
-    $('voice').value = s.voice;
+    // 声は見た目ごとに覚える(博士 = voice、たとまる = tatomaruVoice)
+    const chosen = { hakase: s.voice, tatomaru: s.tatomaruVoice };
+    function showVoices() {
+      const look = $('look').value;
+      $('voiceLabel').textContent = look === 'hakase' ? '博士の声' : 'たとまるの声';
+      $('voice').innerHTML = (look === 'hakase' ? VOICES : CUTE_VOICES).map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+      $('voice').value = chosen[look];
+    }
     $('look').innerHTML = LOOKS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
     $('look').value = s.look;
+    showVoices();
+    $('voice').onchange = () => { chosen[$('look').value] = $('voice').value; };
+    $('look').onchange = showVoices;
     $('show').onclick = () => { const k = $('apiKey'); k.type = k.type === 'password' ? 'text' : 'password'; $('show').textContent = k.type === 'password' ? '表示' : '隠す'; };
     $('form').onsubmit = async (e) => {
       e.preventDefault();
@@ -101,7 +110,7 @@
       const ok = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': apiKey } })
         .then((r) => (r.ok ? 'ok' : r.status === 400 || r.status === 403 ? 'bad' : 'unknown')).catch(() => 'offline');
       if (ok === 'bad') { msg.className = 'bad'; msg.textContent = 'このキーは使えないようです。コピーし直してみてください'; return; }
-      saveSettings({ apiKey, voice: $('voice').value, look: $('look').value });
+      saveSettings({ apiKey, voice: chosen.hakase, tatomaruVoice: chosen.tatomaru, look: $('look').value });
       msg.textContent = ok === 'ok' ? '保存しました' : '保存しました(インターネットにつながらないので、キーはまだ確かめていません)';
       setTimeout(() => { location.href = './'; }, 700);
     };
