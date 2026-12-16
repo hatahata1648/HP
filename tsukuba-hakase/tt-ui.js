@@ -1,7 +1,5 @@
 // たとまるの画面の中身(あいさつ・日付・時計・吹き出し・数字のカード)。
 // 吹き出しには、たとまるが話していることを出す。話していないときは、今の様子に合ったひとことを出す。
-// 「今日のおしゃべり」はこの端末で今日始めた会話の数(localStorage)。「なかよしの人」は覚えている人の数(記録から)。
-const STATS_KEY = 'tatomaru.today';
 const IDLE_WORDS = {
   off: 'こんにちは!たとまるだよ。ボタンを押して、お話ししようよ!',
   idle: 'すやすや… 話しかけてくれたら起きるよ',
@@ -14,9 +12,7 @@ const IDLE_WORDS = {
 };
 const BUBBLE_CHARS = 64; // 吹き出しに出す長さ(長いときは最後の部分だけ)
 
-const today = () => new Date().toLocaleDateString('sv-SE'); // 2026-12-16
-
-export function createTatomaruUI({ apiFetch }) {
+export function createTatomaruUI() {
   const $ = (id) => document.getElementById(id);
   const bubble = $('ttBubble');
   let said = '', saidAt = 0, shown = '';
@@ -31,21 +27,6 @@ export function createTatomaruUI({ apiFetch }) {
   tickClock();
   setInterval(tickClock, 15000);
 
-  function readStats() {
-    try { const s = JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); return s.date === today() ? s : { date: today(), talks: 0 }; } catch { return { date: today(), talks: 0 }; }
-  }
-  function showStats() { $('ttTalks').textContent = `${readStats().talks}回`; }
-  async function showPeople() {
-    try {
-      const r = await apiFetch('/api/memory/people');
-      if (!r.ok) return;
-      const people = await r.json();
-      if (Array.isArray(people)) $('ttPeople').textContent = `${people.filter((p) => p.name).length}人`;
-    } catch {}
-  }
-  showStats();
-  showPeople();
-
   function setBubble(text) {
     if (text === shown) return;
     shown = text;
@@ -55,15 +36,9 @@ export function createTatomaruUI({ apiFetch }) {
 
   return {
     // 会話を始めた
-    talkStarted() {
-      const s = readStats();
-      s.talks += 1;
-      try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch {}
-      showStats();
-      said = '';
-    },
-    // 会話が終わった(覚えている人が増えたかもしれない)
-    talkEnded() { showPeople(); said = ''; },
+    talkStarted() { said = ''; },
+    // 会話が終わった
+    talkEnded() { said = ''; },
     // たとまるが話している文(1回の返事の、ここまでの全部)
     say(text) {
       const t = text.replace(/\s+/g, ' ').trim();

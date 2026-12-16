@@ -253,21 +253,13 @@ body[data-look="tatomaru"] .tt-ui { display: flex; flex-direction: column; gap: 
 .tt-bubble:empty { opacity: 0; }
 .tt-bubble.pop { animation: tt-pop .35s cubic-bezier(.3,.7,.3,1.4); }
 @keyframes tt-pop { from { transform: translateX(-50%) scale(.92); opacity: .4; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
-/* 数字のカード */
-.tt-stats { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; z-index: 3; }
-.tt-stat { padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,.92); box-shadow: 0 4px 14px rgba(30,60,120,.08);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.tt-stat span { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink2); white-space: nowrap; }
-.tt-stat i { font-style: normal; font-size: 14px; color: #e4566b; }
-.tt-stat b { display: block; margin-top: 2px; font-size: 24px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
-
-/* キャラクター(動画)。カードの中で、数字のカードの少し上に立たせる */
+/* キャラクター(動画)。吹き出しの下に、カードいっぱいの大きさで立たせる */
 body[data-look="tatomaru"] .tatomaru { display: block; position: absolute; inset: 0; --aura: #8fb4ff; }
 .tt-glow { position: absolute; left: 50%; top: 55%; width: 90%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(calc(.9 + var(--lv, 0) * .18));
   border-radius: 50%; background: radial-gradient(closest-side, var(--aura), transparent); opacity: .3; transition: background .8s, opacity .8s; }
 .tt-body { position: absolute; inset: 0; transform-origin: 50% 82%; animation: tt-breathe 3.8s ease-in-out infinite; }
 @keyframes tt-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.01, .993); } }
-.tt-rest, .tt-clip { position: absolute; left: 50%; bottom: 56px; height: calc(100% - 150px); width: auto; aspect-ratio: 716 / 1284;
+.tt-rest, .tt-clip { position: absolute; left: 50%; bottom: -13%; height: calc(100% + 10px); max-width: 112%; width: auto; aspect-ratio: 716 / 1284;
   transform: translateX(-50%); object-fit: cover; pointer-events: none;
   --fade-x: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
   --fade-y: linear-gradient(transparent, #000 12%, #000 86%, transparent);
@@ -304,15 +296,14 @@ body[data-look="tatomaru"].debug .log { color: var(--cream); }
 /* 低い画面: 少しずつ詰める */
 @media (max-height: 700px) and (orientation: portrait) {
   .tt-head b { font-size: 18px; } .tt-head span#ttDate { font-size: 12px; }
-  .tt-stat { padding: 8px 11px; } .tt-stat span { font-size: 11.5px; } .tt-stat b { font-size: 20px; }
   .tt-bubble { font-size: 14.5px; top: 46px; }
-  .tt-rest, .tt-clip { bottom: 48px; height: calc(100% - 128px); }
+  .tt-rest, .tt-clip { bottom: -9%; height: calc(100% + 6px); }
 }
-/* 横向き: あいさつと数字のカードを隠し、カードを画面いっぱいに */
+/* 横向き: あいさつを隠し、カードを画面いっぱいに */
 @media (orientation: landscape) {
   body[data-look="tatomaru"] { --foot: 70px; }
   body[data-look="tatomaru"] .tt-ui { padding-top: max(10px, env(safe-area-inset-top)); }
-  .tt-head, .tt-stats { display: none !important; }
+  .tt-head { display: none !important; }
   .tt-rest, .tt-clip { bottom: 0; height: calc(100% - 30px); }
   .tt-bubble { left: auto; right: 4%; top: 30%; transform: none; max-width: 30%; }
   .tt-bubble::after { left: -6px; bottom: auto; top: 50%; transform: translateY(-50%) rotate(45deg); }

@@ -7,16 +7,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="manifest.webmanifest?v=20261216074826">
+  <link rel="manifest" href="manifest.webmanifest?v=20261216081417">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>たとまる</title>
   <link rel="preload" href="face/sky.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=20261216074826">
+  <link rel="stylesheet" href="style.css?v=20261216081417">
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261216074826' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261216081417' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -104,7 +104,7 @@
     </svg>
   </main>
 
-  <!-- たとまるの画面(見た目 = たとまるのときだけ出す)。上にあいさつと日付、まん中にたとまるのカード(吹き出し・数字のカード)、下にボタン。
+  <!-- たとまるの画面(見た目 = たとまるのときだけ出す)。上にあいさつと日付、まん中にたとまるのカード(吹き出し)、下にボタン。
        キャラクターの動画は tatomaru.js が .tt-body に足す。どの場面でどの動画を流すかは tatomaru/clips.json。表示の中身は tt-ui.js。 -->
   <div class="tt-ui" aria-hidden="true">
     <header class="tt-head">
@@ -122,10 +122,6 @@
       </div>
       <p class="tt-name">たとまる</p>
       <p id="ttBubble" class="tt-bubble"></p>
-      <div class="tt-stats">
-        <div class="tt-stat"><span><i>💬</i>今日のおしゃべり</span><b id="ttTalks">0回</b></div>
-        <div class="tt-stat"><span><i>♥</i>なかよしの人</span><b id="ttPeople">—</b></div>
-      </div>
     </section>
   </div>
 
@@ -140,6 +136,6 @@
 
   <video id="camera" class="camera" playsinline muted></video>
   <section id="log" class="log" aria-live="polite"></section>
-  <script type="module" src="app.js?v=20261216074826"></script>
+  <script type="module" src="app.js?v=20261216081417"></script>
 </body>
 </html>
