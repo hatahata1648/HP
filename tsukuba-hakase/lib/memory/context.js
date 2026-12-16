@@ -9,6 +9,12 @@ export const MEMORY_INSTRUCTION = `
 - 覚えていないことを覚えているふりはしない。
 `;
 
+// 考えてから話すモデル用の追記(道具の結果を待たずに話しはじめるため)
+export const ASYNC_MEMORY_INSTRUCTION = `- identify_person の結果が届くまでは、初対面とも再会とも決めつけず「よろしくね」くらいの短い一言にとどめる。結果が届いてから、覚えていることに触れる。
+- remember_fact は黙って呼ぶ。「覚えたよ」「覚えておくね」とは言わない。
+- 考えている間のつなぎの一言は短く(1文まで)。同じことを、あとの返事でくり返さない。
+`;
+
 export async function personMemoryText(store, person, { excludeSessionId = null, maxFacts = 30 } = {}) {
   const pastSessions = person.sessionIds.filter((s) => s !== excludeSessionId).length;
   const lines = [`相手: ${person.name}さん(これまでに${pastSessions}回会話)`];

@@ -4,11 +4,11 @@
 //
 //   const memory = await createMemoryCore({ store, summarize });
 //   await memory.route('GET', '/api/memory/people', searchParams, body) → { status, body } か null
-import { MemoryStore } from './store.js?v=20261216113622';
-import { MEMORY_INSTRUCTION, personMemoryText } from './context.js?v=20261216113622';
-import { FUNCTION_DECLARATIONS, handleTool, toFunctionResponse } from './tools.js?v=20261216113622';
-import { finalizeSession, geminiSummarizer } from './summarizer.js?v=20261216113622';
-import { matchFace, enrollFace } from './faces.js?v=20261216113622';
+import { MemoryStore } from './store.js?v=20261216123108';
+import { MEMORY_INSTRUCTION, ASYNC_MEMORY_INSTRUCTION, personMemoryText } from './context.js?v=20261216123108';
+import { FUNCTION_DECLARATIONS, functionDeclarations, handleTool, toFunctionResponse } from './tools.js?v=20261216123108';
+import { finalizeSession, geminiSummarizer } from './summarizer.js?v=20261216123108';
+import { matchFace, enrollFace } from './faces.js?v=20261216123108';
 
 export { FUNCTION_DECLARATIONS, toFunctionResponse, MemoryStore };
 
@@ -83,15 +83,16 @@ export async function createMemoryCore({ store, ai, summaryModel = 'gemini-3.5-f
 
     // liveConfig に足す tools と systemInstruction。相手が分かっていれば記憶を最初から入れる。
     // faceStatus: 'match'(顔で本人と分かった)/ 'maybe'(たぶん本人。最初に確かめる)
-    async liveConfigPatch(persona, personId = null, { faceStatus = 'match' } = {}) {
-      let text = persona + MEMORY_INSTRUCTION + knowledgeText(await store.getKnowledge());
+    // asyncTools: 考えてから話すモデル用(道具をすべて待たない形にし、そのための話し方を足す)
+    async liveConfigPatch(persona, personId = null, { faceStatus = 'match', asyncTools = false } = {}) {
+      let text = persona + MEMORY_INSTRUCTION + (asyncTools ? ASYNC_MEMORY_INSTRUCTION : '') + knowledgeText(await store.getKnowledge());
       const person = personId ? await store.getPerson(personId) : null;
       if (person && faceStatus === 'maybe') {
         text += `\n# 今の相手\n顔が${person.name}さんに似ていますが、確かではありません。最初に「${person.name}さんですよね?」と確かめ、そうなら identify_person を呼んでください。違えば名前を尋ねてください。\n`;
       } else if (person) {
         text += `\n# 今の相手(顔で分かりました。名前は聞かず、名前で呼びかけてください)\n${await personMemoryText(store, person)}\n`;
       }
-      return { systemInstruction: text, tools: [{ functionDeclarations: FUNCTION_DECLARATIONS }] };
+      return { systemInstruction: text, tools: [{ functionDeclarations: functionDeclarations({ asyncOnly: asyncTools }) }] };
     },
 
     // 顔の照合。{ status: 'match' | 'maybe' | 'unknown', personId?, name?, distance }
@@ -138,7 +139,7 @@ export async function createMemoryCore({ store, ai, summaryModel = 'gemini-3.5-f
       if (pathname === '/api/memory/tool') {
         const { call = {} } = body;
         const result = await memory.handleTool(body.sessionId, call.name, call.args);
-        return ok({ functionResponse: toFunctionResponse(call, result) });
+        return ok({ functionResponse: toFunctionResponse(call, result, { asyncOnly: Boolean(body.asyncTools) }) });
       }
       if (pathname === '/api/memory/face/match') return ok(await memory.matchFace(body.descriptor));
       if (pathname === '/api/memory/face') return ok(await memory.faceIdentified(body.sessionId, body.personId));

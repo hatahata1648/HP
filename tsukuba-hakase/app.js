@@ -9,11 +9,11 @@
 // URLで調整できること:  ?debug=1 文字起こしを表示(画面の2秒長押しでも切り替え) / ?idle=60 何秒黙ったら待機に戻るか
 //                       ?wake=0.04 待機中に起きる声の大きさ / ?camera=0 カメラを使わない / ?mirror=1 視線の左右を逆にする
 //                       ?sound=0 起きる・眠るときの効果音を鳴らさない
-import { GoogleGenAI } from './vendor/genai.js?v=20261216113622';
-import { apiFetch, standalone } from './api.js?v=20261216113622';
-import { getSettings } from './settings.js?v=20261216113622';
-import { createTatomaru } from './tatomaru.js?v=20261216113622';
-import { createTatomaruUI } from './tt-ui.js?v=20261216113622';
+import { GoogleGenAI } from './vendor/genai.js?v=20261216123108';
+import { apiFetch, standalone } from './api.js?v=20261216123108';
+import { getSettings } from './settings.js?v=20261216123108';
+import { createTatomaru } from './tatomaru.js?v=20261216123108';
+import { createTatomaruUI } from './tt-ui.js?v=20261216123108';
 
 const params = new URLSearchParams(location.search);
 let DEBUG = params.has('debug');
@@ -66,6 +66,7 @@ let faceWatch = null, face = { present: false }, faceArmed = true, faceWakeTimer
 let sessionPerson = null; // この会話の相手 { personId, faceStatus } (顔で始めたとき)
 let personKnown = false;  // この会話で相手がもう分かっているか
 let thinking = 0;         // 返事を待っている記憶ツールの数(考え中の顔)
+let asyncTools = false;   // 考えてから話すモデル: 道具はすべて待たない形、scheduling なし
 let flash = null;         // 一時的な表情 { mood, until }
 let trouble = null;       // 困りごと { text, until }(until がなければ直るまで)
 let startFailures = 0, retryAfter = 0;
@@ -145,7 +146,7 @@ function currentMood() {
   if (trouble?.until && trouble.until <= now) clearTrouble();
   if (state === 'off' || state === 'idle' || state === 'closing') return 'sleepy';
   if (state === 'connecting') return 'waking';
-  if (thinking > 0) return 'thinking';
+  if (thinking > 0 && !playing.size) return 'thinking';
   if (!playing.size && now - lastLoudAt < 500) return 'listening';
   if (awaitingReply && !playing.size) return 'thinking';
   return 'neutral';
@@ -330,7 +331,7 @@ async function unlock() {
     }
     micStream = stream;
     micCtx = new AudioContext();
-    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261216113622');
+    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261216123108');
     const node = new AudioWorkletNode(micCtx, 'mic-processor');
     node.port.onmessage = (e) => onMicChunk(e.data);
     micCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
@@ -381,7 +382,7 @@ async function startCamera(stream) {
   camVideo.srcObject = new MediaStream(stream.getVideoTracks());
   await camVideo.play().catch(() => {});
   try {
-    const { startFaceWatch } = await import('./face.js?v=20261216113622');
+    const { startFaceWatch } = await import('./face.js?v=20261216123108');
     faceWatch = await startFaceWatch(camVideo, { onFace, onBox: (b) => { faceBox = b; } });
     log('顔の見張りを始めました');
   } catch (err) {
@@ -482,6 +483,7 @@ async function explainFailure(err) {
 // ---------- 会話 ----------
 async function connect(s) {
   const my = ++gen;
+  asyncTools = Boolean(s.asyncTools);
   const ai = new GoogleGenAI({ apiKey: s.token, httpOptions: { apiVersion: 'v1alpha' } });
   session = await ai.live.connect({
     model: s.model,
@@ -576,7 +578,9 @@ function onMessage(msg) {
     for (const part of sc.modelTurn?.parts || []) {
       if (part.inlineData?.data) { awaitingReply = false; playPcm24k(part.inlineData.data); }
     }
-    if (sc.turnComplete) { finishTurn(); awaitingReply = false; }
+    // 考えてから話すモデルは、つなぎの一言のあとも考え続ける(interactionStatus が IN_PROGRESS)。その間は「考え中」
+    const busy = (sc.interactionStatus || msg.interactionStatus) === 'IN_PROGRESS';
+    if (sc.turnComplete) { finishTurn(); awaitingReply = busy; }
   }
   if (msg.toolCall) handleToolCall(msg.toolCall);
   if (msg.toolCallCancellation) thinking = 0;
@@ -591,7 +595,7 @@ function handleToolCall(toolCall) {
   for (const call of toolCall.functionCalls || []) {
     const blocking = call.name === 'identify_person'; // 思い出している間は「考え中」の顔
     if (blocking) thinking++;
-    postJson('/api/memory/tool', { sessionId: id, call })
+    postJson('/api/memory/tool', { sessionId: id, call, asyncTools })
       .then((j) => {
         if (sessionId === id) session?.sendToolResponse({ functionResponses: [j.functionResponse] });
         const st = j.functionResponse?.response?.status;
@@ -685,9 +689,9 @@ addEventListener('pagehide', () => {
 // スマホだけ版で、まだAPIキーが入っていなければ、公開ページに入れてあるキーを使う(合言葉なし)。
 // キーが入っていない版(Androidアプリなど)では、設定画面へ案内する
 let keyReady = !standalone || Boolean(getSettings().apiKey);
-const keyLoading = keyReady ? Promise.resolve() : import('./lock.js?v=20261216113622').then(({ openPublicKey }) => openPublicKey()).then(async (apiKey) => {
+const keyLoading = keyReady ? Promise.resolve() : import('./lock.js?v=20261216123108').then(({ openPublicKey }) => openPublicKey()).then(async (apiKey) => {
   if (!apiKey) return;
-  const { saveSettings } = await import('./settings.js?v=20261216113622');
+  const { saveSettings } = await import('./settings.js?v=20261216123108');
   saveSettings({ apiKey });
   keyReady = true;
 }).catch(() => {});

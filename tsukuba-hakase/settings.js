@@ -1,5 +1,5 @@
 // スマホだけで動かすときの設定(APIキー・声など)。このスマホの中にだけ保存する。
-import { DEFAULT_API_KEY } from './config.js?v=20261216113622';
+import { DEFAULT_API_KEY } from './config.js?v=20261216123108';
 
 const KEY = 'hakase.settings';
 
@@ -25,15 +25,29 @@ export const LOOKS = [
   ['hakase', '博士の顔(眉・ひげ・眼鏡)'],
 ];
 
-export const DEFAULTS = { apiKey: DEFAULT_API_KEY || '', voice: 'Achird', tatomaruVoice: 'Achernar', look: 'tatomaru', liveModel: 'gemini-3.8-live', summaryModel: 'gemini-3.5-flash-lite', timeZone: 'Asia/Tokyo' };
+// 話し方(使うモデル): 考えてから話す(賢いが返事まで数秒)/ すぐ話す(速い)
+export const BRAINS = [
+  ['think', '考えてから話す(かしこい・返事まで数秒)'],
+  ['fast', 'すぐ話す(はやい)'],
+];
+const BRAIN_MODELS = { think: 'gemini-3.8-live-extended-thinking', fast: 'gemini-3.8-live' };
 
+export const DEFAULTS = { apiKey: DEFAULT_API_KEY || '', voice: 'Achird', tatomaruVoice: 'Achernar', look: 'tatomaru', brain: 'think', summaryModel: 'gemini-3.5-flash-lite', timeZone: 'Asia/Tokyo' };
+
+// liveModel は保存せず brain から決める(前の版で保存された liveModel は使わない)
 export function getSettings() {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; }
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+  const s = { ...DEFAULTS, ...saved };
+  s.liveModel = BRAIN_MODELS[s.brain] || BRAIN_MODELS.think;
+  return s;
 }
 
 export function saveSettings(patch) {
   const next = { ...getSettings(), ...patch };
-  localStorage.setItem(KEY, JSON.stringify(next));
+  const { liveModel, ...toSave } = next;
+  localStorage.setItem(KEY, JSON.stringify(toSave));
+  next.liveModel = BRAIN_MODELS[next.brain] || BRAIN_MODELS.think;
   return next;
 }
 

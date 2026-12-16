@@ -1,5 +1,5 @@
 // 会話中に Live API のモデルが呼ぶ記憶ツール
-import { personMemoryText } from './context.js?v=20261216113622';
+import { personMemoryText } from './context.js?v=20261216123108';
 
 export const FUNCTION_DECLARATIONS = [
   {
@@ -26,6 +26,12 @@ export const FUNCTION_DECLARATIONS = [
     },
   },
 ];
+
+// 考えてから話すモデル(gemini-3.8-live-extended-thinking)は待つ形(BLOCKING)の道具を受け付けないので、
+// asyncOnly のときは identify_person も待たない形にする(待つ間はモデルが短い一言でつなぐ)。
+export function functionDeclarations({ asyncOnly = false } = {}) {
+  return asyncOnly ? FUNCTION_DECLARATIONS.map((d) => ({ ...d, behavior: 'NON_BLOCKING' })) : FUNCTION_DECLARATIONS;
+}
 
 export async function handleTool(store, sessionId, name, args = {}) {
   if (name === 'identify_person') return identifyPerson(store, sessionId, args.name, args.hint);
@@ -68,8 +74,9 @@ async function rememberFact(store, sessionId, fact) {
 }
 
 // sendToolResponse に渡す1件分。remember_fact の返事で博士が話し出さないよう SILENT にする。
-export function toFunctionResponse(call, result) {
+// 考えてから話すモデル(asyncOnly)は scheduling を受け付けない(付けると接続が切れる)ので付けない。
+export function toFunctionResponse(call, result, { asyncOnly = false } = {}) {
   const r = { id: call.id, name: call.name, response: result };
-  if (call.name === 'remember_fact') r.scheduling = 'SILENT';
+  if (call.name === 'remember_fact' && !asyncOnly) r.scheduling = 'SILENT';
   return r;
 }

@@ -1,18 +1,25 @@
 // Live API への接続設定と、会話を始めるときの返事を作る。
 // PCのサーバー(server.js)と、スマホだけで動かすとき(public/local-backend.js)の両方で使う。
-import { personaFor, JAPANESE_ONLY, voiceForLook, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261216113622';
+import { personaFor, JAPANESE_ONLY, voiceForLook, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261216123108';
 
-export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
+// 考えてから話すモデル(大内さんの希望「もう少し賢く」, v1.9)。すぐ短い一言でつなぎ、考えた返事はあとから話す。
+// 速さ優先に戻すときは 'gemini-3.8-live'(設定の liveModel / 環境変数 LIVE_MODEL でも切り替えられる)
+export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live-extended-thinking';
+export const isThinkingModel = (model) => /extended-thinking/.test(String(model || ''));
+// 考える深さ。low でも返事まで6〜9秒かかるので、いちばん浅い low にする(medium/high はさらに遅い)
+export const THINKING_LEVEL = 'low';
 
 // personId は顔認識などで相手が先に分かっている場合だけ渡す(名乗った名前は identify_person が見分ける)。
 // resumeHandle は接続の寿命(約10分)や回線の切断で切れた会話をつなぎ直すときの再開用ハンドル。
 // faceStatus: 'match'(顔で本人と分かった)/ 'maybe'(たぶん本人。博士が最初に確かめる)
 // look: 'tatomaru'(たとまる)/ 'hakase'(つくば博士)。人柄と、voice を渡さないときの声が変わる
-export async function liveConfig(memory, { personId = null, resumeHandle = null, faceStatus = 'match', look, voice, timeZone = TIME_ZONE } = {}) {
+export async function liveConfig(memory, { personId = null, resumeHandle = null, faceStatus = 'match', look, voice, timeZone = TIME_ZONE, model = DEFAULT_LIVE_MODEL } = {}) {
   voice ||= voiceForLook(look);
+  const thinking = isThinkingModel(model);
   return {
     responseModalities: ['AUDIO'],
-    ...(await memory.liveConfigPatch(personaFor(look) + JAPANESE_ONLY + nowContext(new Date(), timeZone), personId, { faceStatus })), // systemInstruction(人格+今の日時+記憶の指示)と tools
+    ...(thinking ? { thinkingConfig: { thinkingLevel: THINKING_LEVEL } } : {}),
+    ...(await memory.liveConfigPatch(personaFor(look) + JAPANESE_ONLY + nowContext(new Date(), timeZone), personId, { faceStatus, asyncTools: thinking })), // systemInstruction(人格+今の日時+記憶の指示)と tools
     speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } }, languageCode: 'ja-JP' }, // 日本語以外で話さない
     // 話し終わりの見きわめ。食い気味にならないよう、1.2秒黙るまで「話し終わった」とみなさない(大内さんの希望で 0.6秒 → 1.2秒、感度も低めに)
     realtimeInputConfig: { automaticActivityDetection: { endOfSpeechSensitivity: 'END_SENSITIVITY_LOW', silenceDurationMs: 1200, prefixPaddingMs: 300 } },
@@ -33,12 +40,12 @@ export async function liveConfig(memory, { personId = null, resumeHandle = null,
 export async function createSession(memory, { personId = null, faceStatus = 'match', sessionId = null, resumeHandle = null, look } = {},
   { model = DEFAULT_LIVE_MODEL, voice, timeZone, makeToken }) {
   const resuming = Boolean(sessionId);
-  const config = await liveConfig(memory, { personId: personId || null, resumeHandle: resumeHandle || null, faceStatus, look, voice, timeZone });
+  const config = await liveConfig(memory, { personId: personId || null, resumeHandle: resumeHandle || null, faceStatus, look, voice, timeZone, model });
   const token = await makeToken(config);
   // 鍵が取れてから会話IDを作る(失敗した試みが空の記録として残らないように)。
   // 'maybe' のときは本人確認が済むまで会話に人物を結びつけない(博士が確かめて identify_person を呼ぶ)
   if (!resuming) sessionId = await memory.startSession(faceStatus === 'match' ? personId || null : null);
   const name = await memory.personName(personId);
-  return { token, model, config, sessionId, personName: faceStatus === 'match' ? name : null,
+  return { token, model, asyncTools: isThinkingModel(model), config, sessionId, personName: faceStatus === 'match' ? name : null,
     openingCue: resuming ? null : openingCue({ faceStatus: personId ? faceStatus : null, name }) };
 }
