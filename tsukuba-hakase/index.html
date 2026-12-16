@@ -7,16 +7,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="manifest.webmanifest?v=20261216050316">
+  <link rel="manifest" href="manifest.webmanifest?v=20261216074826">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>たとまる</title>
   <link rel="preload" href="face/sky.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=20261216050316">
+  <link rel="stylesheet" href="style.css?v=20261216074826">
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261216050316' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261216074826' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -104,11 +104,29 @@
     </svg>
   </main>
 
-  <!-- たとまる(3Dのキャラクター)。どの場面でどの動画を流すかは tatomaru/clips.json で決める(動画は tatomaru.js が足す)。
-       動画は場面が変わると立ち姿まで戻ってから入れかわる(つなぎ目を出さない)。設定の「会話画面の見た目」で博士の顔と切り替え。 -->
-  <div id="tatomaru" class="tatomaru" data-clip="rest" aria-hidden="true">
-    <div class="tt-glow"></div>
-    <div class="tt-body"><img class="tt-rest" src="tatomaru/rest.webp" alt=""></div>
+  <!-- たとまるの画面(見た目 = たとまるのときだけ出す)。上にあいさつと日付、まん中にたとまるのカード(吹き出し・数字のカード)、下にボタン。
+       キャラクターの動画は tatomaru.js が .tt-body に足す。どの場面でどの動画を流すかは tatomaru/clips.json。表示の中身は tt-ui.js。 -->
+  <div class="tt-ui" aria-hidden="true">
+    <header class="tt-head">
+      <div><b id="ttGreet">こんにちは</b><span id="ttDate"></span></div>
+      <span class="tt-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="ttClock"></span></span>
+    </header>
+    <section class="tt-card">
+      <div class="tt-rays"></div>
+      <svg class="tt-sparkle tt-sp1" viewBox="-10 -10 20 20"><path d="M0-10 2.2-2.2 10 0 2.2 2.2 0 10-2.2 2.2-10 0-2.2-2.2Z"/></svg>
+      <svg class="tt-sparkle tt-sp2" viewBox="-10 -10 20 20"><path d="M0-10 2.2-2.2 10 0 2.2 2.2 0 10-2.2 2.2-10 0-2.2-2.2Z"/></svg>
+      <svg class="tt-sparkle tt-sp3" viewBox="-10 -10 20 20"><path d="M0-10 2.2-2.2 10 0 2.2 2.2 0 10-2.2 2.2-10 0-2.2-2.2Z"/></svg>
+      <div id="tatomaru" class="tatomaru" data-clip="rest">
+        <div class="tt-glow"></div>
+        <div class="tt-body"><img class="tt-rest" src="tatomaru/rest.webp" alt=""></div>
+      </div>
+      <p class="tt-name">たとまる</p>
+      <p id="ttBubble" class="tt-bubble"></p>
+      <div class="tt-stats">
+        <div class="tt-stat"><span><i>💬</i>今日のおしゃべり</span><b id="ttTalks">0回</b></div>
+        <div class="tt-stat"><span><i>♥</i>なかよしの人</span><b id="ttPeople">—</b></div>
+      </div>
+    </section>
   </div>
 
   <p id="mode" class="mode" aria-live="polite"><span class="mode-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mode-text"></span></p>
@@ -122,6 +140,6 @@
 
   <video id="camera" class="camera" playsinline muted></video>
   <section id="log" class="log" aria-live="polite"></section>
-  <script type="module" src="app.js?v=20261216050316"></script>
+  <script type="module" src="app.js?v=20261216074826"></script>
 </body>
 </html>
