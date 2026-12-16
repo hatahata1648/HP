@@ -78,7 +78,7 @@ export const personaFor = (look) => PERSONAS[look] || PERSONAS[DEFAULT_LOOK] || 
 
 // 声はGeminiの声の名前で指定する。このファイルはスマホだけで動かすときにも読み込むので、process がなくても動くようにしている。
 export const VOICE = globalThis.process?.env?.HAKASE_VOICE || 'Achird'; // 博士: やさしい男性の声。ほかに Algieba(なめらか)、Umbriel(おおらか)、Charon(落ち着いた説明調)
-export const TATOMARU_VOICE = globalThis.process?.env?.TATOMARU_VOICE || 'Leda'; // たとまる: かわいい若い声。ほかに Puck(元気)、Zephyr(明るい)、Achernar(やわらかい)
+export const TATOMARU_VOICE = globalThis.process?.env?.TATOMARU_VOICE || 'Achernar'; // たとまる: やわらかい声(大内さんが選んだ)。ほかに Leda(若い)、Puck(元気)、Zephyr(明るい)
 export const voiceForLook = (look) => ((look || DEFAULT_LOOK) === 'hakase' ? VOICE : TATOMARU_VOICE);
 
 // 博士の住む場所の時刻(あいさつを時間帯に合わせる)

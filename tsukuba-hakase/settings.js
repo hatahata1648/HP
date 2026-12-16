@@ -1,14 +1,14 @@
 // スマホだけで動かすときの設定(APIキー・声など)。このスマホの中にだけ保存する。
-import { DEFAULT_API_KEY } from './config.js?v=20261216041907';
+import { DEFAULT_API_KEY } from './config.js?v=20261216050316';
 
 const KEY = 'hakase.settings';
 
 // たとまるの声(かわいい声)
 export const CUTE_VOICES = [
-  ['Leda', 'かわいい若い声(おすすめ)'],
+  ['Achernar', 'やわらかい声(おすすめ)'],
+  ['Leda', 'かわいい若い声'],
   ['Puck', '元気な声'],
   ['Zephyr', '明るい声'],
-  ['Achernar', 'やわらかい声'],
 ];
 
 // 博士の声
@@ -25,7 +25,7 @@ export const LOOKS = [
   ['hakase', '博士の顔(眉・ひげ・眼鏡)'],
 ];
 
-export const DEFAULTS = { apiKey: DEFAULT_API_KEY || '', voice: 'Achird', tatomaruVoice: 'Leda', look: 'tatomaru', liveModel: 'gemini-3.8-live', summaryModel: 'gemini-3.5-flash-lite', timeZone: 'Asia/Tokyo' };
+export const DEFAULTS = { apiKey: DEFAULT_API_KEY || '', voice: 'Achird', tatomaruVoice: 'Achernar', look: 'tatomaru', liveModel: 'gemini-3.8-live', summaryModel: 'gemini-3.5-flash-lite', timeZone: 'Asia/Tokyo' };
 
 export function getSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; }
