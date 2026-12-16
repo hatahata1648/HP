@@ -1,11 +1,11 @@
 {
-  "_説明": "場面ごとに流す動画。tatomaru/ に mp4 を置いて、ここにファイル名を書くだけで使われる。空の場面は立ち姿(rest.webp)で呼吸する。",
-  "sleepy": "wave.mp4",
-  "waking": "wave.mp4",
+  "_説明": "場面ごとに流す動画。tatomaru/ に mp4 を置いて、ここにファイル名を書くだけで使われる。空の場面は立ち姿(rest.webp)で呼吸する。{ \"file\": ..., \"once\": true } は1回だけ最後まで流して元の場面に戻る(博士が話し出したら止める)。\"overTalk\": true をつけると話し出しても最後まで流す。",
+  "sleepy": "sleep.mp4",
+  "waking": { "file": "wake.mp4", "once": true },
   "ready": "",
-  "listening": "",
+  "listening": "listen.mp4",
   "thinking": "",
   "speaking": "talk.mp4",
-  "happy": "wave.mp4",
+  "happy": { "file": "happy.mp4", "once": true, "overTalk": true },
   "trouble": ""
 }
