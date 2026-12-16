@@ -9,9 +9,10 @@
 // URLで調整できること:  ?debug=1 文字起こしを表示(画面の2秒長押しでも切り替え) / ?idle=60 何秒黙ったら待機に戻るか
 //                       ?wake=0.04 待機中に起きる声の大きさ / ?camera=0 カメラを使わない / ?mirror=1 視線の左右を逆にする
 //                       ?sound=0 起きる・眠るときの効果音を鳴らさない
-import { GoogleGenAI } from './vendor/genai.js?v=20261201004527';
-import { apiFetch, standalone } from './api.js?v=20261201004527';
-import { getSettings } from './settings.js?v=20261201004527';
+import { GoogleGenAI } from './vendor/genai.js?v=20261216024134';
+import { apiFetch, standalone } from './api.js?v=20261216024134';
+import { getSettings } from './settings.js?v=20261216024134';
+import { createTatomaru } from './tatomaru.js?v=20261216024134';
 
 const params = new URLSearchParams(location.search);
 let DEBUG = params.has('debug');
@@ -34,6 +35,11 @@ const modeEl = $('mode'), modeTextEl = modeEl.querySelector('.mode-text');
 const MODE_TEXT = { waking: 'おきています…', ready: 'はなしかけてね', listening: 'きいているよ', thinking: 'かんがえ中', speaking: 'はなしているよ' };
 const statusEl = $('status'), logEl = $('log'), tapEl = $('tap'), faceEl = $('hakase');
 if (DEBUG) document.body.classList.add('debug');
+// 見た目: 設定の「会話画面の見た目」(?look=hakase / ?look=tatomaru で一時的に切り替えられる)
+const LOOK = params.get('look') || getSettings().look || 'tatomaru';
+document.body.dataset.look = LOOK;
+if (LOOK === 'tatomaru') document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#d4e2f2');
+const tatomaru = LOOK === 'tatomaru' ? createTatomaru($('tatomaru')) : null;
 if (standalone) document.body.classList.add('standalone');
 
 // 'off' → 'idle' ⇄ 'connecting' → 'talking' → 'closing' → 'idle'
@@ -187,6 +193,7 @@ function animate() {
   faceEl.style.setProperty('--m', mouthLevel.toFixed(3));
   const mood = currentMood();
   if (faceEl.dataset.mood !== mood) faceEl.dataset.mood = mood;
+  tatomaru?.update(mood, DEMO === 'speaking' || playing.size > 0, now);
   // 今なにをしているかを、顔の下に短い言葉と動く印でも出す
   const mode = DEMO ? ({ neutral: 'ready', waking: 'waking', listening: 'listening', thinking: 'thinking', speaking: 'speaking' }[DEMO] || '')
     : state === 'connecting' ? 'waking' : state !== 'talking' || mood === 'trouble' ? ''
@@ -314,7 +321,7 @@ async function unlock() {
     }
     micStream = stream;
     micCtx = new AudioContext();
-    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261201004527');
+    await micCtx.audioWorklet.addModule('mic-worklet.js?v=20261216024134');
     const node = new AudioWorkletNode(micCtx, 'mic-processor');
     node.port.onmessage = (e) => onMicChunk(e.data);
     micCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
@@ -365,7 +372,7 @@ async function startCamera(stream) {
   camVideo.srcObject = new MediaStream(stream.getVideoTracks());
   await camVideo.play().catch(() => {});
   try {
-    const { startFaceWatch } = await import('./face.js?v=20261201004527');
+    const { startFaceWatch } = await import('./face.js?v=20261216024134');
     faceWatch = await startFaceWatch(camVideo, { onFace, onBox: (b) => { faceBox = b; } });
     log('顔の見張りを始めました');
   } catch (err) {
@@ -667,9 +674,9 @@ addEventListener('pagehide', () => {
 // スマホだけ版で、まだAPIキーが入っていなければ、公開ページに入れてあるキーを使う(合言葉なし)。
 // キーが入っていない版(Androidアプリなど)では、設定画面へ案内する
 let keyReady = !standalone || Boolean(getSettings().apiKey);
-const keyLoading = keyReady ? Promise.resolve() : import('./lock.js?v=20261201004527').then(({ openPublicKey }) => openPublicKey()).then(async (apiKey) => {
+const keyLoading = keyReady ? Promise.resolve() : import('./lock.js?v=20261216024134').then(({ openPublicKey }) => openPublicKey()).then(async (apiKey) => {
   if (!apiKey) return;
-  const { saveSettings } = await import('./settings.js?v=20261201004527');
+  const { saveSettings } = await import('./settings.js?v=20261216024134');
   saveSettings({ apiKey });
   keyReady = true;
 }).catch(() => {});

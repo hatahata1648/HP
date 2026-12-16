@@ -1,5 +1,5 @@
 // 会話が終わったあとに要約し、人物の記憶を更新する
-import { normalizeName, nowIso } from './store.js?v=20261201004527';
+import { normalizeName, nowIso } from './store.js?v=20261216024134';
 
 export const SUMMARY_SCHEMA = {
   type: 'object',

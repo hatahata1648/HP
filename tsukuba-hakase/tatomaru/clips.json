@@ -1,0 +1,11 @@
+{
+  "_説明": "場面ごとに流す動画。tatomaru/ に mp4 を置いて、ここにファイル名を書くだけで使われる。空の場面は立ち姿(rest.webp)で呼吸する。",
+  "sleepy": "wave.mp4",
+  "waking": "wave.mp4",
+  "ready": "",
+  "listening": "",
+  "thinking": "",
+  "speaking": "talk.mp4",
+  "happy": "wave.mp4",
+  "trouble": ""
+}

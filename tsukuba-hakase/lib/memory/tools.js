@@ -1,5 +1,5 @@
 // 会話中に Live API のモデルが呼ぶ記憶ツール
-import { personMemoryText } from './context.js?v=20261201004527';
+import { personMemoryText } from './context.js?v=20261216024134';
 
 export const FUNCTION_DECLARATIONS = [
   {

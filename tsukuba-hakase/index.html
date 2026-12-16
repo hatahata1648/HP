@@ -7,16 +7,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="manifest.webmanifest?v=20261201004527">
+  <link rel="manifest" href="manifest.webmanifest?v=20261216024134">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>つくば博士</title>
   <link rel="preload" href="face/sky.jpg" as="image">
-  <link rel="stylesheet" href="style.css?v=20261201004527">
+  <link rel="stylesheet" href="style.css?v=20261216024134">
   <script>
   // 新しい版が出ていたら読み直す(古い版が残っているとき用)
   fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then(({ build }) => {
-    if (build && build !== '20261201004527' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
+    if (build && build !== '20261216024134' && sessionStorage.getItem('hakase.reloadedFor') !== build) {
       sessionStorage.setItem('hakase.reloadedFor', build);
       const u = new URL(location.href); u.searchParams.set('v', build); location.replace(u);
     }
@@ -104,6 +104,13 @@
     </svg>
   </main>
 
+  <!-- たとまる(3Dのキャラクター)。どの場面でどの動画を流すかは tatomaru/clips.json で決める(動画は tatomaru.js が足す)。
+       動画のない場面は立ち姿(rest.webp)で止めて、ゆっくり呼吸させる。設定の「会話画面の見た目」で博士の顔と切り替え。 -->
+  <div id="tatomaru" class="tatomaru" data-clip="wave" aria-hidden="true">
+    <div class="tt-glow"></div>
+    <img class="tt-rest" src="tatomaru/rest.webp" alt="">
+  </div>
+
   <p id="mode" class="mode" aria-live="polite"><span class="mode-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mode-text"></span></p>
   <p id="status" class="status" role="status"></p>
 
@@ -115,6 +122,6 @@
 
   <video id="camera" class="camera" playsinline muted></video>
   <section id="log" class="log" aria-live="polite"></section>
-  <script type="module" src="app.js?v=20261201004527"></script>
+  <script type="module" src="app.js?v=20261216024134"></script>
 </body>
 </html>

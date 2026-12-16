@@ -75,7 +75,7 @@ export async function requireUnlock() {
       if (await derive(input.value) !== HASH) { msg.textContent = '合言葉がちがいます'; input.select(); return; }
       try { sessionStorage.setItem(KEY, HASH); } catch {}
       // まだAPIキーが入っていないスマホなら、最初から用意してあるキーを入れる
-      const { getSettings, saveSettings } = await import('./settings.js?v=20261201004527');
+      const { getSettings, saveSettings } = await import('./settings.js?v=20261216024134');
       if (!getSettings().apiKey) {
         const apiKey = await openKeyBox(input.value);
         if (apiKey) saveSettings({ apiKey });
