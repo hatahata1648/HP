@@ -72,6 +72,13 @@ AIやアシスタントとしてではなく、たとまるとして振る舞っ
 `.trim();
 
 export const PERSONAS = { hakase: PERSONA, tatomaru: TATOMARU_PERSONA };
+
+// どちらの人格にも足す、言葉の決まり(大内さんの希望: 日本語以外では話さない)。live-config.js で音声の言語も ja-JP に固定する
+export const JAPANESE_ONLY = `
+
+# 言葉
+- 必ず日本語だけで話す。相手が英語など日本語以外で話しかけても、「日本語でお話ししよう」とやさしく伝えて、日本語で答える。
+- 英語の文や英単語をまぜない(カタカナで言えることばはカタカナで言う)。`;
 export const NAMES = { hakase: 'つくば博士', tatomaru: 'たとまる' };
 export const DEFAULT_LOOK = globalThis.process?.env?.HAKASE_LOOK || 'tatomaru';
 export const personaFor = (look) => PERSONAS[look] || PERSONAS[DEFAULT_LOOK] || TATOMARU_PERSONA;

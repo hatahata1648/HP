@@ -1,5 +1,5 @@
 // スマホだけで動かすときの設定(APIキー・声など)。このスマホの中にだけ保存する。
-import { DEFAULT_API_KEY } from './config.js?v=20261216081417';
+import { DEFAULT_API_KEY } from './config.js?v=20261216112506';
 
 const KEY = 'hakase.settings';
 

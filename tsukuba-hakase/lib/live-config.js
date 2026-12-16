@@ -1,6 +1,6 @@
 // Live API への接続設定と、会話を始めるときの返事を作る。
 // PCのサーバー(server.js)と、スマホだけで動かすとき(public/local-backend.js)の両方で使う。
-import { personaFor, voiceForLook, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261216081417';
+import { personaFor, JAPANESE_ONLY, voiceForLook, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261216112506';
 
 export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
 
@@ -12,8 +12,8 @@ export async function liveConfig(memory, { personId = null, resumeHandle = null,
   voice ||= voiceForLook(look);
   return {
     responseModalities: ['AUDIO'],
-    ...(await memory.liveConfigPatch(personaFor(look) + nowContext(new Date(), timeZone), personId, { faceStatus })), // systemInstruction(人格+今の日時+記憶の指示)と tools
-    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+    ...(await memory.liveConfigPatch(personaFor(look) + JAPANESE_ONLY + nowContext(new Date(), timeZone), personId, { faceStatus })), // systemInstruction(人格+今の日時+記憶の指示)と tools
+    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } }, languageCode: 'ja-JP' }, // 日本語以外で話さない
     // 話し終わりを早めに見きわめて、返事を早くする(既定より短い無音で「話し終わった」とみなす)
     realtimeInputConfig: { automaticActivityDetection: { endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH', silenceDurationMs: 600, prefixPaddingMs: 200 } },
     inputAudioTranscription: {},
