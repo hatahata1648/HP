@@ -1,12 +1,13 @@
 // Live API への接続設定と、会話を始めるときの返事を作る。
 // PCのサーバー(server.js)と、スマホだけで動かすとき(public/local-backend.js)の両方で使う。
-import { personaFor, JAPANESE_ONLY, voiceForLook, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261216123108';
+import { personaFor, JAPANESE_ONLY, voiceForLook, TIME_ZONE, nowContext, openingCue } from './persona.js?v=20261217203328';
 
-// 考えてから話すモデル(大内さんの希望「もう少し賢く」, v1.9)。すぐ短い一言でつなぎ、考えた返事はあとから話す。
-// 速さ優先に戻すときは 'gemini-3.8-live'(設定の liveModel / 環境変数 LIVE_MODEL でも切り替えられる)
-export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live-extended-thinking';
+// Gemini Live 1(v1.10、大内さんの希望)。3.8 Live と同じつなぎ方・同じ定価で、返事が速く中身もよい。
+// 考える深さは既定(minimal)のまま: low 以上にすると待つ形(BLOCKING)の道具が使えず、返事が数秒遅れる。
+// ほかのモデルは設定の「話し方」/ 環境変数 LIVE_MODEL で選べる
+export const DEFAULT_LIVE_MODEL = 'gemini-live-1';
 export const isThinkingModel = (model) => /extended-thinking/.test(String(model || ''));
-// 考える深さ。low でも返事まで6〜9秒かかるので、いちばん浅い low にする(medium/high はさらに遅い)
+// gemini-3.8-live-extended-thinking の考える深さ。low でも返事まで6〜9秒かかるので、いちばん浅い low にする
 export const THINKING_LEVEL = 'low';
 
 // personId は顔認識などで相手が先に分かっている場合だけ渡す(名乗った名前は identify_person が見分ける)。
